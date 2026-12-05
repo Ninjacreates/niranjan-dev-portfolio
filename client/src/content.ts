@@ -17,13 +17,9 @@ export const profile = {
   school: "Chinmaya Vidyalaya, Kunnumpuram",
   // ← PLACEHOLDER: location
   location: "Kerala, India",
-  // ← PLACEHOLDER: your real email
-  email: "niranjan@example.com",
-  // ← PLACEHOLDER: your real links. Delete any you don't have.
-  links: [
-    { label: "GitHub", href: "https://github.com/your-username" },
-    { label: "Email", href: "mailto:niranjan@example.com" },
-  ],
+  // Add a public contact email here when you are ready to share one.
+  email: "",
+  links: [{ label: "GitHub", href: "https://github.com/Ninjacreates" }],
   portrait: "/img/niranjan-portrait.jpg",
   avatar: "/img/niranjan-avatar.jpg",
   portraitAlt:
