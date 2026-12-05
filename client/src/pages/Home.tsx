@@ -3,7 +3,7 @@ import { LogoMark, Wordmark } from "@/components/branding/Logo";
 import { LiquidGlassPanel } from "@/components/ui/LiquidGlassPanel";
 import { PROJECT_ART } from "@/components/projects/ProjectArt";
 import { INTEREST_ART } from "@/components/interests/InterestArt";
-import { installSwarmControls, triggerCursorSwarm, replayCursorSwarm, stopCursorSwarm } from "@/components/swarm/swarmEngine";
+import { AGENTS, installSwarmControls, triggerCursorSwarm, replayCursorSwarm, stopCursorSwarm } from "@/components/swarm/swarmEngine";
 import {
   profile,
   hero,
@@ -132,7 +132,7 @@ function Nav() {
           <button
             type="button"
             className="btn btn-agents"
-            onClick={() => triggerCursorSwarm()}
+            onClick={() => replayCursorSwarm()}
             title="Watch the agents build this page"
           >
             <span className="btn-agents-dot" aria-hidden="true" />
@@ -774,6 +774,77 @@ function Contact() {
   );
 }
 
+/* ── agent studio ───────────────────────────────────────────────────────── */
+
+function AgentStudio() {
+  const [status, setStatus] = useState<"ready" | "building" | "flocking" | "paused">("ready");
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+  }, []);
+
+  const runAgents = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    setStatus("building");
+    replayCursorSwarm();
+    timer.current = window.setTimeout(() => setStatus("flocking"), 15000);
+  };
+
+  const stopAgents = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    stopCursorSwarm();
+    setStatus("paused");
+  };
+
+  const statusLabel = status === "building" ? "BUILD SEQUENCE ACTIVE" : status === "flocking" ? "FLOCK FOLLOWING POINTER" : status === "paused" ? "AGENTS DISMISSED" : "STANDING BY";
+
+  return (
+    <LiquidGlassPanel
+      as="section"
+      id="agents"
+      className="agent-studio-panel"
+      contentClassName="agent-studio-inner"
+      borderRadius={28}
+      tintOpacity={0.2}
+      blurRadius={9}
+      edgeIntensity={0.022}
+      rimIntensity={0.09}
+      baseIntensity={0.018}
+      cornerBoost={0.035}
+    >
+      <div className="agent-studio-top">
+        <div>
+          <span className="section-index mono">06 / AGENT STUDIO</span>
+          <h2 className="agent-studio-title">A SMALL TEAM.<br /><span>ONE BIG BUILD.</span></h2>
+          <p className="agent-studio-copy">Eight little specialists, one portfolio, and a 15-second build sequence. Start the swarm to watch them reveal the page, then move your pointer to lead the flock.</p>
+        </div>
+        <div className="agent-console">
+          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" || status === "flocking" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS</div>
+          <div className="agent-console-status mono">{statusLabel}</div>
+          <div className="agent-console-actions">
+            <button type="button" className="btn solid" onClick={runAgents}>Run the swarm <span aria-hidden="true">↗</span></button>
+            <button type="button" className="btn ghost" onClick={stopAgents}>Dismiss</button>
+          </div>
+          <span className="agent-console-hint mono">TIP: MOVE YOUR POINTER AFTER THE BUILD</span>
+        </div>
+      </div>
+      <div className="agent-roster" aria-label="The eight cursor agents">
+        {AGENTS.map((agent, index) => (
+          <article className="agent-card" key={agent.name} style={{ ["--agent-color" as string]: agent.color }}>
+            <div className="agent-card-top"><span className="agent-card-index mono">0{index + 1}</span><span className="agent-card-signal" /></div>
+            <div className="agent-card-glyph" aria-hidden="true"><span /><i /></div>
+            <h3>{agent.name}</h3>
+            <p className="mono">{["LEAD COORDINATION","LAYOUT & FLOW","INTERFACE DETAILS","PIXEL PRECISION","MOTION SYSTEMS","COMPONENT BUILD","SYSTEMS CHECK","QUALITY PASS"][index]}</p>
+          </article>
+        ))}
+      </div>
+      <div className="agent-studio-foot mono"><span>POINTERS ARE DECORATIVE · THEY NEVER BLOCK CLICKS</span><span>ESC / DISMISS TO CLEAR</span></div>
+    </LiquidGlassPanel>
+  );
+}
+
 /* ── footer ─────────────────────────────────────────────────────────────── */
 
 function Footer() {
@@ -857,6 +928,9 @@ export default function Home() {
         </div>
         <div data-swarm data-swarm-phase="wishlist">
           <Wishlist />
+        </div>
+        <div data-swarm data-swarm-phase="wishlist">
+          <AgentStudio />
         </div>
         <div data-swarm data-swarm-phase="wishlist">
           <BuildersLog />
