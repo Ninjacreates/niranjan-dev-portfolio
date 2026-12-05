@@ -61,6 +61,8 @@ function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
   const [open, setOpen] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const activeItem = nav.find((n) => n.href.slice(1) === active);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -115,6 +117,17 @@ function Nav() {
           ))}
         </ul>
 
+        <button
+          type="button"
+          className="nav-current-section mono"
+          aria-expanded={sectionsOpen}
+          aria-label={`Choose a section. Current section: ${activeItem?.label ?? "Top"}`}
+          onClick={() => setSectionsOpen((value) => !value)}
+        >
+          <span className="nav-current-dot" aria-hidden="true" />
+          <span>{activeItem?.label ?? "Explore"}</span>
+          <span className={`nav-current-chevron${sectionsOpen ? " is-open" : ""}`} aria-hidden="true">⌄</span>
+        </button>
         <div className="nav-actions">
           <button
             type="button"
@@ -137,6 +150,24 @@ function Nav() {
           </button>
         </div>
       </LiquidGlassPanel>
+
+      {sectionsOpen ? (
+        <div className="section-picker" role="menu" aria-label="Portfolio sections">
+          {nav.map((n, i) => (
+            <a
+              key={n.href}
+              href={n.href}
+              role="menuitem"
+              className={active === n.href.slice(1) ? "is-active" : ""}
+              onClick={() => setSectionsOpen(false)}
+            >
+              <span className="mono">0{i + 1}</span>
+              {n.label}
+              {active === n.href.slice(1) ? <span aria-hidden="true">●</span> : null}
+            </a>
+          ))}
+        </div>
+      ) : null}
 
       {open ? (
         <div className="nav-drawer">
@@ -214,7 +245,12 @@ function Hero() {
         </div>
 
         <div className="hero-lower">
-          <p className="hero-tagline intro intro-3">{profile.tagline}</p>
+          <div className="hero-intro-stack">
+            <p className="hero-tagline intro intro-3">{profile.tagline}</p>
+            <div className="hero-curiosity mono intro intro-4" aria-label="A few things I explore">
+              <span>READ</span><i /> <span>BUILD</span><i /> <span>QUESTION</span><i /> <span>REPEAT</span>
+            </div>
+          </div>
 
           <div className="hero-ctas intro intro-4">
             {hero.ctas.map((c, i) => (
@@ -260,21 +296,11 @@ function About() {
 
       <div className="about-grid">
         <figure className="about-portrait reveal">
-          <div className="portrait-frame">
-            <img
-              src={profile.portrait}
-              alt={profile.portraitAlt}
-              width={900}
-              height={1125}
-              loading="lazy"
-              decoding="async"
-              onError={(event) => {
-                // The portrait asset is optional; keep the designed frame clean
-                // instead of showing a broken-image icon when no photo is supplied.
-                event.currentTarget.style.display = "none";
-              }}
-            />
-            <span className="portrait-tint" aria-hidden="true" />
+          <div className="portrait-frame about-identity-card">
+            <span className="identity-orbit" aria-hidden="true" />
+            <span className="identity-index mono">FIELD NOTES / 001</span>
+            <span className="identity-mark">N.</span>
+            <span className="identity-caption mono">NO SINGLE LANE.<br />JUST KEEP EXPLORING.</span>
             <span className="portrait-grid" aria-hidden="true" />
           </div>
           <figcaption className="mono portrait-cap">
@@ -593,6 +619,74 @@ function Mun() {
             </li>
           ))}
         </ul>
+
+        <div className="mun-highlights">
+          <div className="mun-highlights-head reveal">
+            <span className="mono">BEYOND THE DEBATE FLOOR</span>
+            <p>Other rooms, other challenges, same curiosity.</p>
+          </div>
+          <div className="mun-highlight-grid">
+            {mun.otherHighlights.map((item, index) => (
+              <article className="mun-highlight reveal" key={item.title} data-delay={index * 65} style={{ ["--accent" as string]: item.accent }}>
+                <span className="mono">{item.label}</span>
+                <h3>{item.title}</h3>
+                <p>{item.note}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── builder's log ─────────────────────────────────────────────────────── */
+
+const buildNotes = [
+  { step: "01", title: "Pick a question", detail: "Start with a curiosity, a small problem, or an idea that refuses to leave my head.", tag: "THE SPARK" },
+  { step: "02", title: "Make a first version", detail: "Turn the idea into something real — a page, a prototype, a circuit, or a rough experiment.", tag: "THE BUILD" },
+  { step: "03", title: "Find what breaks", detail: "Test it, notice what feels wrong, debug the messy bits, and keep changing things until it makes sense.", tag: "THE DEBUG" },
+  { step: "04", title: "Learn and try again", detail: "Keep what worked, write down what I learned, and use it as a starting point for the next experiment.", tag: "THE NEXT ITERATION" },
+];
+
+function BuildersLog() {
+  const ref = useReveal<HTMLElement>();
+  const [selected, setSelected] = useState(0);
+  const active = buildNotes[selected];
+  return (
+    <section className="builders-log" id="builders-log" ref={ref}>
+      <div className="builders-inner">
+        <div className="block-head reveal">
+          <div>
+            <span className="section-index mono">06 / HOW I BUILD</span>
+            <h2 className="block-title">THE <span className="orange">BUILDER'S</span><br />LOG.</h2>
+          </div>
+          <span className="mono block-note">A WORK IN PROGRESS, ALWAYS</span>
+        </div>
+        <div className="builder-console reveal">
+          <div className="builder-console-top mono"><span><i /> LIVE FIELD NOTES</span><span>ITERATION 0{selected + 1} / 04</span></div>
+          <div className="builder-layout">
+            <div className="builder-steps" role="tablist" aria-label="How I approach a project">
+              {buildNotes.map((note, index) => (
+                <button type="button" role="tab" aria-selected={selected === index} className={selected === index ? "is-active" : ""} key={note.step} onClick={() => setSelected(index)}>
+                  <span className="mono">{note.step}</span><strong>{note.title}</strong><span aria-hidden="true">↗</span>
+                </button>
+              ))}
+            </div>
+            <div className="builder-detail" role="tabpanel">
+              <span className="mono">{active.tag}</span>
+              <h3>{active.title}</h3>
+              <p>{active.detail}</p>
+              <div className="builder-progress" aria-label={`Step ${selected + 1} of 4`}>
+                {buildNotes.map((note, index) => <span key={note.step} className={index <= selected ? "is-done" : ""} />)}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="claude-skill-card reveal">
+          <div><span className="mono">CURRENT EXPERIMENT / OPEN IDEA</span><h3>A CLAUDE SKILL THAT ACTUALLY HELPS BUILDERS.</h3><p>I'm exploring an idea for a practical developer skill to publish on GitHub. The right problem is still taking shape — this is a direction, not a finished tool.</p></div>
+          <span className="claude-skill-mark mono">IDEA<br />→ RESEARCH<br />→ BUILD</span>
+        </div>
       </div>
     </section>
   );
@@ -761,6 +855,9 @@ export default function Home() {
         </div>
         <div data-swarm data-swarm-phase="wishlist">
           <Wishlist />
+        </div>
+        <div data-swarm data-swarm-phase="wishlist">
+          <BuildersLog />
         </div>
         <div data-swarm data-swarm-phase="contact">
           <Contact />
