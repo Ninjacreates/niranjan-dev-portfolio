@@ -1,0 +1,1 @@
+.ripple-grid{position:absolute;inset:0;overflow:hidden;pointer-events:auto;touch-action:pan-y;isolation:isolate}.ripple-grid__canvas{display:block;width:100%;height:100%;opacity:.9}.ripple-grid:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 25%,rgba(8,9,12,.58) 100%)}
