@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { GlassContainer, glassSupported, type GlassOptions } from "@/lib/liquidGlass";
 
 type Props = GlassOptions & {
-  children: ReactNode;\n  id?: string;
+  children: ReactNode;
+  id?: string;
   className?: string;
   /** Extra class applied to the inner content layer. */
   contentClassName?: string;
@@ -23,6 +24,7 @@ type Props = GlassOptions & {
  */
 export function LiquidGlassPanel({
   children,
+  id,
   className = "",
   contentClassName = "",
   as: Tag = "div",
@@ -73,6 +75,7 @@ export function LiquidGlassPanel({
 
   return (
     <Tag
+      id={id}
       className={`lg-panel ${mode !== "webgl" ? "lg-panel--css" : ""} ${className}`}
       data-glass={mode}
     >
