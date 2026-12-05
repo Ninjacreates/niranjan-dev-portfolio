@@ -40,6 +40,9 @@ let pointerTrackingInstalled = false;
 let spawnAfterRestore = false;
 let completedNormally = false;
 let lastTotal = 0;
+let lastFollowedRow = -1;
+let previousScrollBehavior: string | null = null;
+let launchFrame = 0;
 let pointer = { x: 0, y: 0 };
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -50,6 +53,27 @@ function prefersReducedMotion() {
 
 function trackPointer(event: PointerEvent) {
   pointer = { x: event.clientX, y: event.clientY };
+}
+
+function restoreScrollBehavior() {
+  if (previousScrollBehavior !== null) {
+    document.documentElement.style.scrollBehavior = previousScrollBehavior;
+    previousScrollBehavior = null;
+  }
+}
+
+function followBuildRow(swarm: SwarmCursors, row: number) {
+  if (row <= lastFollowedRow) return;
+  lastFollowedRow = row;
+  const item = (swarm as unknown as { rowList?: Array<Array<{ y: number }>> }).rowList?.[row]?.[0];
+  const page = document.querySelector<HTMLElement>(".page");
+  if (!item || !page) return;
+  const pageTop = page.getBoundingClientRect().top + window.scrollY;
+  const rowTop = pageTop + item.y;
+  const lowerViewportEdge = window.scrollY + window.innerHeight * 0.68;
+  if (rowTop > lowerViewportEdge) {
+    window.scrollTo({ top: Math.max(0, rowTop - window.innerHeight * 0.3), behavior: "smooth" });
+  }
 }
 
 function stopCompanions() {
@@ -117,7 +141,7 @@ function createBuild() {
     target: page,
     background,
     cursors: compact ? 4 : 8,
-    speed: 3.25,
+    speed: 12,
     sound: false,
     names: AGENTS.map((agent) => agent.name),
     palette: AGENTS.map((agent) => agent.color),
@@ -139,11 +163,12 @@ function createBuild() {
     lastTotal = total;
     emit({
       stage: "assemble",
-      section: `Rebuilding layer row ${Math.min(row + 1, rows)} / ${rows}`,
+      section: `Speedrun · rebuilding row ${Math.min(row + 1, rows)} / ${rows}`,
       completed: done,
       total,
       progress: total ? Math.round((done / total) * 100) : 0,
     });
+    followBuildRow(swarm, row);
   });
   swarm.on("done", ({ items } = {}) => {
     completedNormally = true;
@@ -157,6 +182,7 @@ function createBuild() {
     });
   });
   swarm.on("restored", () => {
+    restoreScrollBehavior();
     if (!spawnAfterRestore || !completedNormally) return;
     emit({
       stage: "complete",
@@ -176,6 +202,8 @@ function startBuild() {
   spawnAfterRestore = true;
   completedNormally = false;
   lastTotal = 0;
+  lastFollowedRow = -1;
+  if (launchFrame) cancelAnimationFrame(launchFrame);
 
   if (prefersReducedMotion()) {
     spawnAfterRestore = false;
@@ -196,12 +224,20 @@ function startBuild() {
     total: 0,
     progress: 0,
   });
-  instance = createBuild();
-  if (!instance) {
-    emit({ stage: "paused", section: "Could not find the portfolio page", completed: 0, total: 0, progress: 0 });
-    return;
-  }
-  void instance.play();
+  // Start at the top, then let the active row guide the viewport down the real page.
+  previousScrollBehavior = document.documentElement.style.scrollBehavior;
+  document.documentElement.style.scrollBehavior = "auto";
+  window.scrollTo(0, 0);
+  launchFrame = requestAnimationFrame(() => {
+    launchFrame = 0;
+    restoreScrollBehavior();
+    instance = createBuild();
+    if (!instance) {
+      emit({ stage: "paused", section: "Could not find the portfolio page", completed: 0, total: 0, progress: 0 });
+      return;
+    }
+    void instance.play();
+  });
 }
 
 export function triggerCursorSwarm() {
@@ -222,6 +258,9 @@ export function replayCursorSwarm() {
 }
 
 export function stopCursorSwarm() {
+  if (launchFrame) cancelAnimationFrame(launchFrame);
+  launchFrame = 0;
+  restoreScrollBehavior();
   spawnAfterRestore = false;
   completedNormally = false;
   instance?.stop();
