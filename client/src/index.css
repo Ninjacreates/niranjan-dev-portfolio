@@ -3192,3 +3192,19 @@ section.block {
   .theme-menu { animation: none; }
   .theme-toggle, .theme-option { transition: none; }
 }
+
+
+/* Keep the floating appearance menu outside the glass panel's clipped canvas.
+   The WebGL host itself remains clipped to the rounded panel. */
+.nav { overflow: visible; }
+.swarm-companion-layer { z-index: 55; }
+
+/* Keep the legacy cream aliases in sync with each selected palette. */
+.page[data-theme="neo-brutalism"],
+.page[data-theme="dot-matrix"],
+.page[data-theme="retro-futurism"],
+.page[data-theme="neo-swiss"] {
+  --cream: var(--ivory);
+  --cream-dim: var(--ivory-dim);
+  --cream-faint: var(--ivory-faint);
+}
