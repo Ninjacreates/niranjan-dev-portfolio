@@ -256,9 +256,9 @@ export type TimelineItem = { year: string; title: string; detail: string };
 
 export const timeline: TimelineItem[] = [
   {
-    year: "LATE NOV 2026",
-    title: "MORNI",
-    detail: "A morning-routine robotics project presented at the Sree Narayana Institute of Technology science exhibition.",
+    year: "2025",
+    title: "CLARA",
+    detail: "A cleaning-kit website project that gave me room to experiment with product presentation and visual design.",
   },
   {
     year: "OCT 2026",
@@ -266,9 +266,9 @@ export const timeline: TimelineItem[] = [
     detail: "An AI learning companion concept built for my school, also known as Chin Yantra.",
   },
   {
-    year: "2025",
-    title: "CLARA",
-    detail: "A cleaning-kit website project that gave me room to experiment with product presentation and visual design.",
+    year: "LATE NOV 2026",
+    title: "MORNI",
+    detail: "A morning-routine robotics project presented at the Sree Narayana Institute of Technology science exhibition.",
   },
   {
     year: "ONGOING",
