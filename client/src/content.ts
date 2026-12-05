@@ -44,7 +44,7 @@ export const hero = {
 
 /** The marquee band that scrolls across the page. */
 export const marquee = [
-  "REACT",
+  "REACT.JS",
   "THREE.JS",
   "PYTHON",
   "ESP8266",

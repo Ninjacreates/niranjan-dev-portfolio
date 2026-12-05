@@ -1,0 +1,4 @@
+.pill-nav__panel { top: 0; }
+@media (max-width: 620px) {
+  .pill-nav__toggle { width: 42px; height: 42px; }
+}

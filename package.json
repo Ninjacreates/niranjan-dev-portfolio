@@ -44,7 +44,8 @@
     "tailwind-merge": "3.6.0",
     "three": "^0.187.0",
     "wouter": "3.10.0",
-    "zod": "4.4.3"
+    "zod": "4.4.3",
+    "gsap": "3.13.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",
