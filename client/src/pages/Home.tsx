@@ -21,6 +21,90 @@ import {
 
 const HeroScene = lazy(() => import("@/components/hero/HeroScene"));
 
+
+type ThemeId = "liquid-glass" | "neo-brutalism" | "dot-matrix" | "retro-futurism" | "neo-swiss";
+
+const THEME_OPTIONS: { id: ThemeId; label: string; description: string }[] = [
+  { id: "liquid-glass", label: "Liquid Glass", description: "The original kinetic studio look" },
+  { id: "neo-brutalism", label: "Neo-brutalism", description: "Bold blocks, hard edges, loud contrast" },
+  { id: "dot-matrix", label: "Dot Matrix", description: "A technical grid with electric accents" },
+  { id: "retro-futurism", label: "Retro Futurism", description: "Warm paper, sunset tones, orbit lines" },
+  { id: "neo-swiss", label: "Neo-Swiss", description: "Editorial white space and signal red" },
+];
+
+function ThemeSwitcher({
+  theme,
+  onThemeChange,
+}: {
+  theme: ThemeId;
+  onThemeChange: (nextTheme: ThemeId) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="theme-switcher" ref={rootRef}>
+      <button
+        type="button"
+        className="theme-toggle"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((value) => !value)}
+        title="Change the portfolio's entire visual style"
+      >
+        <span className="theme-toggle-orb" aria-hidden="true" />
+        <span className="theme-toggle-label">STYLE</span>
+        <span className="theme-toggle-chevron" aria-hidden="true">{open ? "−" : "+"}</span>
+      </button>
+      {open ? (
+        <div className="theme-menu" role="dialog" aria-label="Choose portfolio appearance">
+          <div className="theme-menu-heading">
+            <div><span className="mono">APPEARANCE / 05</span><strong>Change the whole canvas.</strong></div>
+            <button type="button" className="theme-menu-close" onClick={() => setOpen(false)} aria-label="Close appearance menu">×</button>
+          </div>
+          <div className="theme-options">
+            {THEME_OPTIONS.map((option, index) => (
+              <button
+                type="button"
+                key={option.id}
+                className={`theme-option${theme === option.id ? " is-active" : ""}`}
+                data-theme-option={option.id}
+                aria-pressed={theme === option.id}
+                onClick={() => {
+                  onThemeChange(option.id);
+                  setOpen(false);
+                }}
+              >
+                <span className="theme-option-swatch" aria-hidden="true"><i /><i /><i /></span>
+                <span className="theme-option-copy"><strong>{option.label}</strong><small>{option.description}</small></span>
+                <span className="theme-option-index mono">0{index + 1}</span>
+                {theme === option.id ? <span className="theme-option-check" aria-label="Selected">✓</span> : null}
+              </button>
+            ))}
+          </div>
+          <span className="theme-menu-foot mono">YOUR CHOICE IS SAVED ON THIS DEVICE</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /* ── scroll reveal ──────────────────────────────────────────────────────── */
 
 function useReveal<T extends HTMLElement>() {
@@ -57,7 +141,7 @@ function useReveal<T extends HTMLElement>() {
 
 /* ── nav ────────────────────────────────────────────────────────────────── */
 
-function Nav() {
+function Nav({ theme, onThemeChange }: { theme: ThemeId; onThemeChange: (nextTheme: ThemeId) => void }) {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
   const [open, setOpen] = useState(false);
@@ -129,6 +213,7 @@ function Nav() {
           <span className={`nav-current-chevron${sectionsOpen ? " is-open" : ""}`} aria-hidden="true">⌄</span>
         </button>
         <div className="nav-actions">
+          <ThemeSwitcher theme={theme} onThemeChange={onThemeChange} />
           <button
             type="button"
             className="btn btn-agents"
@@ -829,7 +914,7 @@ function AgentStudio() {
   const statusLabel = status === "building"
     ? "CREW BUILDING THE PAGE"
     : status === "complete"
-      ? "BUILD + QUALITY CHECK COMPLETE"
+      ? "CREW READY · FOLLOWING YOUR CURSOR"
       : status === "paused"
         ? "BUILD PAUSED"
         : "STANDING BY";
@@ -855,16 +940,16 @@ function AgentStudio() {
         <div>
           <span className="section-index mono">06 / AGENT STUDIO</span>
           <h2 className="agent-studio-title">A SMALL TEAM.<br /><span>ONE BIG BUILD.</span></h2>
-          <p className="agent-studio-copy">This crew doesn't wander. All eight agents map a real section, take positions around its edges, assemble it together, and move on only when the build is complete. A final quality pass checks the full page.</p>
+          <p className="agent-studio-copy">The crew snapshots the real page, then rebuilds it in front of you: measured boxes, live typing, media layers and layout lines. It runs at 3.25×. After the quality pass, all eight agents stay nearby and follow your pointer.</p>
         </div>
         <div className="agent-console">
-          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS</div>
+          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS · 3.25×</div>
           <div className="agent-console-status mono">{statusLabel}</div>
           <div className="agent-console-actions">
             <button type="button" className="btn solid" onClick={runAgents}>Build the portfolio <span aria-hidden="true">↗</span></button>
-            <button type="button" className="btn ghost" onClick={stopAgents}>Pause crew</button>
+            <button type="button" className="btn ghost" onClick={stopAgents}>{status === "building" ? "Pause build" : "Dismiss agents"}</button>
           </div>
-          <span className="agent-console-hint mono">THE CREW CLOCKS OUT AFTER QA · RUN AGAIN ANYTIME</span>
+          <span className="agent-console-hint mono">THE CREW STAYS WITH YOU AFTER QA · DISMISS TO CLEAR</span>
         </div>
       </div>
 
@@ -881,7 +966,7 @@ function AgentStudio() {
         </div>
         <div className="build-timeline-meta mono">
           <span>{buildInfo.section}</span>
-          <span>{buildInfo.completed}/{buildInfo.total || "—"} sections assembled</span>
+          <span>{buildInfo.completed}/{buildInfo.total || "—"} layers rebuilt</span>
         </div>
         <div className="build-timeline-steps">
           {BUILD_STEPS.map((step, index) => {
@@ -908,7 +993,7 @@ function AgentStudio() {
           </article>
         ))}
       </div>
-      <div className="agent-studio-foot mono"><span>ONE SECTION AT A TIME · EIGHT AGENTS IN FORMATION</span><span>NO RANDOM ORBIT · NO MAGIC REVEALS</span></div>
+      <div className="agent-studio-foot mono"><span>REAL BOXES · LIVE TYPING · MEDIA LAYERS · QUALITY PASS</span><span>COMPANION MODE · 08 AGENTS</span></div>
     </LiquidGlassPanel>
   );
 }
@@ -949,6 +1034,23 @@ function Footer() {
 
 export default function Home() {
   const [introDone, setIntroDone] = useState(false);
+  const [theme, setTheme] = useState<ThemeId>(() => {
+    if (typeof window === "undefined") return "liquid-glass";
+    try {
+      const saved = window.localStorage.getItem("niranjan-portfolio-theme");
+      return THEME_OPTIONS.some((option) => option.id === saved) ? saved as ThemeId : "liquid-glass";
+    } catch {
+      return "liquid-glass";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("niranjan-portfolio-theme", theme);
+    } catch {
+      // The appearance still works for this session when storage is unavailable.
+    }
+  }, [theme]);
 
   useEffect(() => {
     installSwarmControls();
@@ -971,12 +1073,12 @@ export default function Home() {
   }, [onKey]);
 
   return (
-    <div className={`page${introDone ? " intro-done" : ""}`}>
+    <div className={`page${introDone ? " intro-done" : ""}`} data-theme={theme}>
       <a className="skip-link" href="#work">
         Skip to work
       </a>
 
-      <Nav />
+      <Nav theme={theme} onThemeChange={setTheme} />
       <div data-swarm data-swarm-phase="hero">
         <Hero />
       </div>

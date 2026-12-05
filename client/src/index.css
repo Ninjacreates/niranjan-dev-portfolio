@@ -2805,3 +2805,406 @@ section.block {
   .build-step,
   .swarm-progress-fill { transition: none; }
 }
+
+
+/* ── liquid-glass appearance switcher ─────────────────────────────────── */
+.page {
+  min-height: 100vh;
+  background-color: var(--ink);
+  color: var(--ivory);
+  transition: background-color 420ms ease, color 420ms ease;
+}
+.theme-switcher { position: relative; flex: none; }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid rgba(244,240,232,.22);
+  border-radius: 12px;
+  color: var(--ivory);
+  background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.045));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 5px 18px rgba(0,0,0,.16);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  cursor: pointer;
+  font: 700 9px/1 "JetBrains Mono", monospace;
+  letter-spacing: .12em;
+  transition: transform 220ms ease, border-color 220ms ease, background 220ms ease;
+}
+.theme-toggle:hover { transform: translateY(-2px); border-color: var(--lime); }
+.theme-toggle-orb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: conic-gradient(from 35deg, var(--orange), var(--lime), var(--blue), var(--orange));
+  box-shadow: 0 0 13px color-mix(in srgb, var(--orange) 45%, transparent);
+}
+.theme-toggle-chevron { color: var(--lime); font-size: 13px; }
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 320;
+  width: min(352px, calc(100vw - 28px));
+  padding: 14px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 20px;
+  color: #f4f0e8;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(215,255,46,.12), transparent 45%),
+    linear-gradient(145deg, rgba(30,31,31,.94), rgba(10,11,11,.92));
+  box-shadow: 0 24px 70px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter: blur(28px) saturate(1.45);
+  -webkit-backdrop-filter: blur(28px) saturate(1.45);
+  animation: themeMenuIn 220ms cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes themeMenuIn {
+  from { opacity: 0; transform: translateY(-7px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+.theme-menu-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 4px 13px;
+}
+.theme-menu-heading > div { display: grid; gap: 6px; }
+.theme-menu-heading .mono { color: #b4c0bd; font-size: 8px; letter-spacing: .15em; }
+.theme-menu-heading strong { font-size: 17px; letter-spacing: -.04em; }
+.theme-menu-close {
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 9px;
+  color: #f4f0e8;
+  background: rgba(255,255,255,.06);
+  cursor: pointer;
+  font-size: 19px;
+  line-height: 1;
+}
+.theme-options { display: grid; gap: 6px; }
+.theme-option {
+  display: grid;
+  grid-template-columns: 38px minmax(0,1fr) auto 16px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 55px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 12px;
+  color: #f4f0e8;
+  text-align: left;
+  background: rgba(255,255,255,.035);
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+.theme-option:hover { transform: translateX(2px); border-color: rgba(215,255,46,.42); background: rgba(255,255,255,.075); }
+.theme-option.is-active { border-color: rgba(215,255,46,.72); background: rgba(215,255,46,.09); }
+.theme-option-swatch {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 27px;
+  padding: 4px;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 8px;
+  background: var(--swatch-bg, #0c0c0b);
+}
+.theme-option-swatch i { width: 7px; height: 17px; border-radius: 3px; background: var(--swatch-a, #d97757); }
+.theme-option-swatch i:nth-child(2) { background: var(--swatch-b, #d7ff2e); }
+.theme-option-swatch i:nth-child(3) { background: var(--swatch-c, #f4f0e8); }
+.theme-option[data-theme-option="liquid-glass"] { --swatch-bg:#0c0c0b; --swatch-a:#d97757; --swatch-b:#d7ff2e; --swatch-c:#f4f0e8; }
+.theme-option[data-theme-option="neo-brutalism"] { --swatch-bg:#f8edcc; --swatch-a:#ff5b35; --swatch-b:#08a88a; --swatch-c:#171717; }
+.theme-option[data-theme-option="dot-matrix"] { --swatch-bg:#07111f; --swatch-a:#b8ff6a; --swatch-b:#45f4e8; --swatch-c:#e6fff2; }
+.theme-option[data-theme-option="retro-futurism"] { --swatch-bg:#f6e6cc; --swatch-a:#ef5b3e; --swatch-b:#198f8a; --swatch-c:#35223a; }
+.theme-option[data-theme-option="neo-swiss"] { --swatch-bg:#fff; --swatch-a:#e30613; --swatch-b:#111; --swatch-c:#aaa; }
+.theme-option-copy { display: grid; gap: 4px; min-width: 0; }
+.theme-option-copy strong { font-size: 12px; font-weight: 700; }
+.theme-option-copy small { overflow: hidden; color: rgba(244,240,232,.55); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.theme-option-index { color: rgba(244,240,232,.35); font-size: 8px; }
+.theme-option-check { color: #d7ff2e; font-size: 12px; }
+.theme-menu-foot { display: block; padding: 13px 4px 1px; color: rgba(244,240,232,.42); font-size: 7px; letter-spacing: .12em; }
+
+/* ── companion agents: visible after the build and calmly following the pointer ── */
+.swarm-companion-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  overflow: hidden;
+  pointer-events: none;
+}
+.swarm-companion-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  will-change: transform;
+  filter: drop-shadow(0 3px 9px rgba(0,0,0,.48));
+}
+.swarm-companion-mark { display: block; flex: none; }
+.swarm-companion-glow {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--agent);
+  opacity: .2;
+  filter: blur(10px);
+}
+.swarm-companion-label {
+  position: absolute;
+  left: 17px;
+  top: 17px;
+  padding: 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--agent) 62%, rgba(255,255,255,.16));
+  border-radius: 5px 9px 9px 9px;
+  color: #f4f0e8;
+  background: rgba(12,12,11,.9);
+  font: 700 8px/1.1 "JetBrains Mono", monospace;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0,0,0,.28);
+  backdrop-filter: blur(8px);
+}
+
+/* ── appearance: Neo-brutalism ─────────────────────────────────────────── */
+.page[data-theme="neo-brutalism"] {
+  --ink: #f8edcc;
+  --ink-2: #fffaf0;
+  --ink-3: #f0e2bd;
+  --ink-4: #171717;
+  --ivory: #171717;
+  --ivory-dim: rgba(23,23,23,.76);
+  --ivory-faint: rgba(23,23,23,.52);
+  --ivory-line: rgba(23,23,23,.25);
+  --orange: #ff5b35;
+  --orange-deep: #d8432b;
+  --orange-soft: rgba(255,91,53,.28);
+  --lime: #08a88a;
+  --blue: #3157d5;
+  --cyan: #00a5b5;
+  --background: var(--ink);
+  --foreground: var(--ivory);
+  background-color: var(--ink);
+  background-image: radial-gradient(rgba(23,23,23,.1) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.page[data-theme="neo-brutalism"] .nav,
+.page[data-theme="neo-brutalism"] .agent-studio-panel,
+.page[data-theme="neo-brutalism"] .agent-console,
+.page[data-theme="neo-brutalism"] .build-timeline,
+.page[data-theme="neo-brutalism"] .project-card,
+.page[data-theme="neo-brutalism"] .interest,
+.page[data-theme="neo-brutalism"] .mun-panel,
+.page[data-theme="neo-brutalism"] .builder-console,
+.page[data-theme="neo-brutalism"] .wishlist-term,
+.page[data-theme="neo-brutalism"] .claude-skill-card {
+  border: 2px solid var(--ivory);
+  border-radius: 5px;
+  background: var(--ink-2);
+  box-shadow: 6px 6px 0 var(--ivory);
+  backdrop-filter: none;
+}
+.page[data-theme="neo-brutalism"] .btn,
+.page[data-theme="neo-brutalism"] .theme-toggle {
+  border: 2px solid var(--ivory);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--ivory);
+  backdrop-filter: none;
+}
+.page[data-theme="neo-brutalism"] .project-art,
+.page[data-theme="neo-brutalism"] .agent-card {
+  border: 1px solid var(--ivory-line);
+  background-color: var(--ink-3);
+}
+.page[data-theme="neo-brutalism"] .mun,
+.page[data-theme="neo-brutalism"] .builders-log,
+.page[data-theme="neo-brutalism"] .wishlist {
+  background-color: transparent;
+}
+
+/* ── appearance: Dot Matrix ─────────────────────────────────────────────── */
+.page[data-theme="dot-matrix"] {
+  --ink: #07111f;
+  --ink-2: #0b1a2d;
+  --ink-3: #10263a;
+  --ink-4: #18384a;
+  --ivory: #e6fff2;
+  --ivory-dim: rgba(230,255,242,.76);
+  --ivory-faint: rgba(230,255,242,.48);
+  --ivory-line: rgba(120,255,220,.2);
+  --orange: #ff8a65;
+  --orange-deep: #f36a49;
+  --orange-soft: rgba(255,138,101,.28);
+  --lime: #b8ff6a;
+  --blue: #5aa7ff;
+  --cyan: #45f4e8;
+  --background: var(--ink);
+  --foreground: var(--ivory);
+  background-color: var(--ink);
+  background-image: radial-gradient(rgba(184,255,106,.24) .8px, transparent .8px);
+  background-size: 17px 17px;
+}
+.page[data-theme="dot-matrix"] .hero,
+.page[data-theme="dot-matrix"] .about,
+.page[data-theme="dot-matrix"] .work,
+.page[data-theme="dot-matrix"] .interests,
+.page[data-theme="dot-matrix"] .mun,
+.page[data-theme="dot-matrix"] .wishlist,
+.page[data-theme="dot-matrix"] .builders-log,
+.page[data-theme="dot-matrix"] .contact,
+.page[data-theme="dot-matrix"] .footer {
+  background-color: transparent;
+}
+.page[data-theme="dot-matrix"] .nav,
+.page[data-theme="dot-matrix"] .agent-studio-panel,
+.page[data-theme="dot-matrix"] .agent-console,
+.page[data-theme="dot-matrix"] .build-timeline,
+.page[data-theme="dot-matrix"] .project-card,
+.page[data-theme="dot-matrix"] .interest,
+.page[data-theme="dot-matrix"] .mun-panel,
+.page[data-theme="dot-matrix"] .builder-console,
+.page[data-theme="dot-matrix"] .wishlist-term,
+.page[data-theme="dot-matrix"] .claude-skill-card {
+  border-color: rgba(184,255,106,.3);
+  background: rgba(7,17,31,.88);
+  box-shadow: 0 0 0 1px rgba(69,244,232,.06), 0 12px 36px rgba(0,0,0,.22);
+}
+.page[data-theme="dot-matrix"] .project-art-grid {
+  background-image: radial-gradient(rgba(184,255,106,.25) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+/* ── appearance: Retro Futurism ─────────────────────────────────────────── */
+.page[data-theme="retro-futurism"] {
+  --ink: #f6e6cc;
+  --ink-2: #fff2dc;
+  --ink-3: #ecd7b6;
+  --ink-4: #35223a;
+  --ivory: #2b1d36;
+  --ivory-dim: rgba(43,29,54,.76);
+  --ivory-faint: rgba(43,29,54,.5);
+  --ivory-line: rgba(43,29,54,.22);
+  --orange: #ef5b3e;
+  --orange-deep: #c84734;
+  --orange-soft: rgba(239,91,62,.25);
+  --lime: #198f8a;
+  --blue: #4b5aa7;
+  --cyan: #27a7a2;
+  --background: var(--ink);
+  --foreground: var(--ivory);
+  background-color: var(--ink);
+  background-image:
+    radial-gradient(ellipse at 82% 8%, rgba(239,91,62,.16), transparent 35%),
+    linear-gradient(180deg, transparent 0 94%, rgba(25,143,138,.08) 94% 95%, transparent 95%);
+}
+.page[data-theme="retro-futurism"] .nav,
+.page[data-theme="retro-futurism"] .agent-studio-panel,
+.page[data-theme="retro-futurism"] .agent-console,
+.page[data-theme="retro-futurism"] .build-timeline,
+.page[data-theme="retro-futurism"] .project-card,
+.page[data-theme="retro-futurism"] .interest,
+.page[data-theme="retro-futurism"] .mun-panel,
+.page[data-theme="retro-futurism"] .builder-console,
+.page[data-theme="retro-futurism"] .wishlist-term,
+.page[data-theme="retro-futurism"] .claude-skill-card {
+  border-color: var(--ivory-line);
+  border-radius: 18px;
+  background: rgba(255,242,220,.88);
+  box-shadow: 0 14px 35px rgba(53,34,58,.12);
+  backdrop-filter: blur(8px);
+}
+.page[data-theme="retro-futurism"] .mun,
+.page[data-theme="retro-futurism"] .builders-log,
+.page[data-theme="retro-futurism"] .wishlist {
+  background-color: transparent;
+}
+
+/* ── appearance: Neo-Swiss ─────────────────────────────────────────────── */
+.page[data-theme="neo-swiss"] {
+  --ink: #ffffff;
+  --ink-2: #f7f7f7;
+  --ink-3: #eeeeee;
+  --ink-4: #111111;
+  --ivory: #101010;
+  --ivory-dim: rgba(16,16,16,.76);
+  --ivory-faint: rgba(16,16,16,.5);
+  --ivory-line: rgba(16,16,16,.22);
+  --orange: #e30613;
+  --orange-deep: #bd0010;
+  --orange-soft: rgba(227,6,19,.15);
+  --lime: #e30613;
+  --blue: #111111;
+  --cyan: #777777;
+  --background: var(--ink);
+  --foreground: var(--ivory);
+  background-color: var(--ink);
+  background-image: linear-gradient(rgba(16,16,16,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(16,16,16,.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+.page[data-theme="neo-swiss"] .nav,
+.page[data-theme="neo-swiss"] .agent-studio-panel,
+.page[data-theme="neo-swiss"] .agent-console,
+.page[data-theme="neo-swiss"] .build-timeline,
+.page[data-theme="neo-swiss"] .project-card,
+.page[data-theme="neo-swiss"] .interest,
+.page[data-theme="neo-swiss"] .mun-panel,
+.page[data-theme="neo-swiss"] .builder-console,
+.page[data-theme="neo-swiss"] .wishlist-term,
+.page[data-theme="neo-swiss"] .claude-skill-card {
+  border-color: var(--ivory-line);
+  border-radius: 2px;
+  background: rgba(255,255,255,.96);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.page[data-theme="neo-swiss"] .K,
+.page[data-theme="neo-swiss"] .hero-type,
+.page[data-theme="neo-swiss"] .block-title,
+.page[data-theme="neo-swiss"] .mun-title,
+.page[data-theme="neo-swiss"] .contact-type {
+  font-family: Arial, Helvetica, sans-serif;
+  letter-spacing: -.065em;
+}
+.page[data-theme="neo-swiss"] .mun,
+.page[data-theme="neo-swiss"] .builders-log,
+.page[data-theme="neo-swiss"] .wishlist {
+  background-color: transparent;
+}
+
+/* small screens: keep the theme control compact and its glass menu in view */
+@media (max-width: 760px) {
+  .theme-toggle { min-width: 38px; padding: 0 9px; gap: 6px; }
+  .theme-toggle-label { display: none; }
+  .theme-menu { right: -44px; }
+  .swarm-companion-label { font-size: 7px; padding: 3px 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-menu { animation: none; }
+  .theme-toggle, .theme-option { transition: none; }
+}
+
+
+/* Keep the floating appearance menu outside the glass panel's clipped canvas.
+   The WebGL host itself remains clipped to the rounded panel. */
+.nav { overflow: visible; }
+.swarm-companion-layer { z-index: 55; }
+
+/* Keep the legacy cream aliases in sync with each selected palette. */
+.page[data-theme="neo-brutalism"],
+.page[data-theme="dot-matrix"],
+.page[data-theme="retro-futurism"],
+.page[data-theme="neo-swiss"] {
+  --cream: var(--ivory);
+  --cream-dim: var(--ivory-dim);
+  --cream-faint: var(--ivory-faint);
+}
