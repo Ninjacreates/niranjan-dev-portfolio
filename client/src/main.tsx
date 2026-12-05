@@ -1,30 +1,16 @@
-import React, { useState } from "react";
-import ReactDOM from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { trpc, makeTrpcClient } from "./_core/trpc";
-import { AuthProvider } from "./_core/useAuth";
+import React from "react";
+import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "./_core/ErrorBoundary";
 import App from "./App";
 import "./index.css";
 
-function Root() {
-  const [queryClient] = useState(() => new QueryClient());
-  const [trpcClient] = useState(() => makeTrpcClient());
-  return (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </QueryClientProvider>
-    </trpc.Provider>
-  );
-}
-
-ReactDOM.createRoot(document.getElementById("root")!).render(
+// This portfolio is a public, static-first frontend. It does not use accounts
+// or tRPC data, so mounting auth/query providers here only creates an
+// unnecessary dependency on the preview API being available.
+createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <Root />
+      <App />
     </ErrorBoundary>
   </React.StrictMode>,
 );
