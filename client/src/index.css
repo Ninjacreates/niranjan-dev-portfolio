@@ -2670,6 +2670,7 @@ section.block {
 }
 .swarm-cursor { filter: drop-shadow(0 4px 10px rgba(0,0,0,.52)); }
 .swarm-pill {
+  position: relative;
   margin-top: 18px;
   padding: 4px 8px 4px 16px;
   border: 1px solid color-mix(in srgb, var(--agent) 55%, rgba(255,255,255,.16));
