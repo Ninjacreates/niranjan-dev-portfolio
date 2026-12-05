@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, lazy, Suspense, useCallback } from "react";
 import { LogoMark, Wordmark } from "@/components/branding/Logo";
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
+import PillNav from "@/components/react-bits/PillNav";
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
+import PillNav from "@/components/react-bits/PillNav";
 import { LiquidGlassPanel } from "@/components/ui/LiquidGlassPanel";
 import { PROJECT_ART } from "@/components/projects/ProjectArt";
 import { INTEREST_ART } from "@/components/interests/InterestArt";
@@ -142,127 +146,58 @@ function useReveal<T extends HTMLElement>() {
 /* ── nav ────────────────────────────────────────────────────────────────── */
 
 function Nav({ theme, onThemeChange }: { theme: ThemeId; onThemeChange: (nextTheme: ThemeId) => void }) {
-  const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState("");
-  const [open, setOpen] = useState(false);
-  const [sectionsOpen, setSectionsOpen] = useState(false);
-  const activeItem = nav.find((n) => n.href.slice(1) === active);
+  const [active, setActive] = useState("top");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    const ids = nav.map((n) => n.href.slice(1));
-    const io = new IntersectionObserver(
+    const ids = ["top", ...nav.map((item) => item.href.slice(1))];
+    const elements = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el));
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+        const visible = entries.filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActive(visible.target.id);
       },
-      { rootMargin: "-45% 0px -50% 0px" },
+      { rootMargin: "-38% 0px -52% 0px", threshold: [0.05, 0.2, 0.45] },
     );
-    ids.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
   }, []);
+
+  const items = [
+    { label: "Home", href: "#top" },
+    ...nav,
+    { label: "Run agents" },
+  ];
 
   return (
-    <div className={`nav-shell${scrolled ? " is-scrolled" : ""}`} data-swarm data-swarm-phase="nav">
-      <LiquidGlassPanel
-        as="nav"
-        className="nav"
-        contentClassName="nav-inner"
-        borderRadius={18}
-        tintOpacity={0.16}
-        blurRadius={7}
-        edgeIntensity={0.014}
-        rimIntensity={0.06}
-      >
-        <a className="nav-brand" href="#top" aria-label={`${profile.name} — home`}>
-          <LogoMark size={26} />
-          <Wordmark showDescriptor={false} />
-        </a>
-
-        <ul className="nav-links mono">
-          {nav.map((n) => (
-            <li key={n.href}>
-              <a
-                href={n.href}
-                className={active === n.href.slice(1) ? "is-active" : ""}
-                aria-current={active === n.href.slice(1) ? "true" : undefined}
-              >
-                {n.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-
-        <button
-          type="button"
-          className="nav-current-section mono"
-          aria-expanded={sectionsOpen}
-          aria-label={`Choose a section. Current section: ${activeItem?.label ?? "Top"}`}
-          onClick={() => setSectionsOpen((value) => !value)}
-        >
-          <span className="nav-current-dot" aria-hidden="true" />
-          <span>{activeItem?.label ?? "Explore"}</span>
-          <span className={`nav-current-chevron${sectionsOpen ? " is-open" : ""}`} aria-hidden="true">⌄</span>
-        </button>
-        <div className="nav-actions">
-          <ThemeSwitcher theme={theme} onThemeChange={onThemeChange} />
-          <button
-            type="button"
-            className="btn btn-agents"
-            onClick={() => replayCursorSwarm()}
-            title="Watch the agents build this page"
-          >
-            <span className="btn-agents-dot" aria-hidden="true" />
-            <span className="btn-agents-label">Let the agents build</span>
-          </button>
-          <button
-            type="button"
-            className="nav-burger"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span />
-            <span />
-          </button>
-        </div>
-      </LiquidGlassPanel>
-
-      {sectionsOpen ? (
-        <div className="section-picker" role="menu" aria-label="Portfolio sections">
-          {nav.map((n, i) => (
-            <a
-              key={n.href}
-              href={n.href}
-              role="menuitem"
-              className={active === n.href.slice(1) ? "is-active" : ""}
-              onClick={() => setSectionsOpen(false)}
-            >
-              <span className="mono">0{i + 1}</span>
-              {n.label}
-              {active === n.href.slice(1) ? <span aria-hidden="true">●</span> : null}
-            </a>
-          ))}
-        </div>
-      ) : null}
-
-      {open ? (
-        <div className="nav-drawer">
-          {nav.map((n) => (
-            <a key={n.href} href={n.href} onClick={() => setOpen(false)}>
-              {n.label}
-            </a>
-          ))}
-        </div>
-      ) : null}
+    <div className="nav-shell" data-swarm data-swarm-phase="nav">
+      <div className="nav-layout">
+        <PillNav
+          logo={<LogoMark size={27} />}
+          logoAlt={`${profile.name} — home`}
+          logoHref="#top"
+          items={items}
+          activeHref={`#${active}`}
+          onItemClick={(item) => {
+            if (item.label === "Run agents") replayCursorSwarm();
+          }}
+          theme="dark"
+          layout="split"
+          itemStyle="pill"
+          hoverEffect="fill"
+          indicator="dot"
+          surface="glass"
+          size="md"
+          bounce={0.34}
+          stretch={0.55}
+          collapse="auto"
+          intro
+          ariaLabel="Main portfolio navigation"
+          className="portfolio-pill-nav"
+        />
+        <ThemeSwitcher theme={theme} onThemeChange={onThemeChange} />
+      </div>
     </div>
   );
 }
@@ -304,51 +239,61 @@ function Hero() {
   return (
     <header id="top" className="hero">
       <div className="hero-inner">
-        <div className="hero-kicker mono intro intro-fade">
-          <span className="dot" aria-hidden="true" />
-          {hero.kicker}
-        </div>
+        <AnimatedContent className="hero-kicker-reveal" trigger="mount" distance={24} duration={0.58} ease="power3.out" blur={2}>
+          <div className="hero-kicker mono">
+            <span className="dot" aria-hidden="true" />
+            {hero.kicker}
+          </div>
+        </AnimatedContent>
 
         <h1 className="hero-type K">
-          <span className="hero-line hw-1 fill intro">
-            <span className="w">{hero.line1}</span>
-          </span>
-          <span className="hero-line hw-2 out-orange intro intro-2">
-            <span className="w">{hero.line2}</span>
-          </span>
+          <AnimatedContent className="hero-line-reveal" trigger="mount" distance={64} duration={0.78} ease="power3.out" blur={2}>
+            <span className="hero-line hw-1 fill">
+              <span className="w">{hero.line1}</span>
+            </span>
+          </AnimatedContent>
+          <AnimatedContent className="hero-line-reveal" trigger="mount" distance={64} duration={0.82} delay={0.1} ease="power3.out" blur={2}>
+            <span className="hero-line hw-2 out-orange">
+              <span className="w">{hero.line2}</span>
+            </span>
+          </AnimatedContent>
         </h1>
 
-        <div className="hero-stage intro-fade">
-          <div className="hero-glow" aria-hidden="true" />
-          <div className="hero-orbit-label mono" aria-hidden="true">
-            <span>N-ORBIT</span>
-            <span>V.09</span>
-          </div>
-          <Suspense fallback={<div className="hero-3d" />}>
-            <HeroScene />
-          </Suspense>
+        <div className="hero-stage">
+          <AnimatedContent className="hero-stage-reveal" trigger="mount" distance={30} duration={0.9} delay={0.18} ease="power3.out" blur={5}>
+            <div className="hero-glow" aria-hidden="true" />
+            <div className="hero-orbit-label mono" aria-hidden="true">
+              <span>N-ORBIT</span>
+              <span>V.09</span>
+            </div>
+            <Suspense fallback={<div className="hero-3d" />}>
+              <HeroScene />
+            </Suspense>
+          </AnimatedContent>
         </div>
 
         <div className="hero-lower">
-          <div className="hero-intro-stack">
-            <p className="hero-tagline intro intro-3">{profile.tagline}</p>
-            <div className="hero-curiosity mono intro intro-4" aria-label="A few things I explore">
-              <span>READ</span><i /> <span>BUILD</span><i /> <span>QUESTION</span><i /> <span>REPEAT</span>
+          <AnimatedContent className="hero-intro-reveal" trigger="mount" distance={28} duration={0.7} delay={0.22} ease="power3.out">
+            <div className="hero-intro-stack">
+              <p className="hero-tagline">{profile.tagline}</p>
+              <div className="hero-curiosity mono" aria-label="A few things I explore">
+                <span>READ</span><i /> <span>BUILD</span><i /> <span>QUESTION</span><i /> <span>REPEAT</span>
+              </div>
             </div>
-          </div>
+          </AnimatedContent>
 
-          <div className="hero-ctas intro intro-4">
-            {hero.ctas.map((c, i) => (
-              <a key={c.href} className={`btn ${i === 0 ? "solid" : "ghost"}`} href={c.href}>
-                {c.label}
-                <span className="btn-arrow" aria-hidden="true">
-                  →
-                </span>
-              </a>
-            ))}
-            <button type="button" className="btn ghost swarm-control" onClick={() => replayCursorSwarm()}>Replay agents ↻</button>
-            <button type="button" className="btn ghost swarm-control" onClick={() => stopCursorSwarm()}>Dismiss agents</button>
-          </div>
+          <AnimatedContent className="hero-ctas-reveal" trigger="mount" distance={24} duration={0.66} delay={0.3} ease="power3.out" stagger={0.08}>
+            <div className="hero-ctas">
+              {hero.ctas.map((c, i) => (
+                <a key={c.href} className={`btn ${i === 0 ? "solid" : "ghost"}`} href={c.href}>
+                  {c.label}
+                  <span className="btn-arrow" aria-hidden="true">→</span>
+                </a>
+              ))}
+              <button type="button" className="btn ghost swarm-control" onClick={() => replayCursorSwarm()}>Replay agents ↻</button>
+              <button type="button" className="btn ghost swarm-control" onClick={() => stopCursorSwarm()}>Dismiss agents</button>
+            </div>
+          </AnimatedContent>
         </div>
       </div>
 
