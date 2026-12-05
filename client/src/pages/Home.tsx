@@ -3,7 +3,7 @@ import { LogoMark, Wordmark } from "@/components/branding/Logo";
 import { LiquidGlassPanel } from "@/components/ui/LiquidGlassPanel";
 import { PROJECT_ART } from "@/components/projects/ProjectArt";
 import { INTEREST_ART } from "@/components/interests/InterestArt";
-import { installSwarmControls, triggerCursorSwarm } from "@/components/swarm/swarmEngine";
+import { installSwarmControls, triggerCursorSwarm, replayCursorSwarm, stopCursorSwarm } from "@/components/swarm/swarmEngine";
 import {
   profile,
   hero,
@@ -261,6 +261,8 @@ function Hero() {
                 </span>
               </a>
             ))}
+            <button type="button" className="btn ghost swarm-control" onClick={() => replayCursorSwarm()}>Replay agents ↻</button>
+            <button type="button" className="btn ghost swarm-control" onClick={() => stopCursorSwarm()}>Dismiss agents</button>
           </div>
         </div>
       </div>
