@@ -573,7 +573,7 @@ export class SwarmCursors {
   }
 
   setSpeed(v) {
-    this.speed = clamp(Number(v) || 1, 0.25, 4);
+    this.speed = clamp(Number(v) || 1, 0.25, 16);
     return this;
   }
 
@@ -1063,7 +1063,7 @@ export class SwarmCursors {
       c.tx = a.x;
       c.ty = a.y;
       task.travel += dt;
-      if (Math.hypot(c.x - a.x, c.y - a.y) < 16 || task.travel > 0.9) {
+      if (Math.hypot(c.x - a.x, c.y - a.y) < 16 || task.travel > 0.22) {
         task.arrived = true;
         c.press();
         this.sound.click(this._pan(c.x));
