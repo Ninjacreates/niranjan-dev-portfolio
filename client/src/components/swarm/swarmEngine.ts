@@ -1,31 +1,20 @@
 /**
- * ─────────────────────────────────────────────────────────────────────────────
- *  THE AGENTIC CURSOR SWARM
+ * Coordinated portfolio build swarm.
  *
- *  Eight named SVG pointer cursors assemble the portfolio in ~15 seconds: they
- *  travel the whole page, select real DOM elements, draw agent-coloured
- *  selection boxes with corner handles and a W×H badge, reveal the element, and
- *  move on. The page actually scrolls while they work.
+ * The agents do not wander or reveal the page on a timer. The whole team
+ * surveys the canvas, travels to each real section, takes fixed positions
+ * around its edges, draws a live build frame, and only then reveals it.
+ * Sections are processed in DOM order; none are force-revealed at the end.
  *
- *  When the build finishes the SAME pointers stay on screen — same shapes, same
- *  colours, same name pills — and switch to a persistent flock that follows the
- *  real mouse with delta-time spring physics, staggered lag and radial offsets.
- *  They are never morphed into dots.
- *
- *  Public controls: window.triggerCursorSwarm() / stopCursorSwarm() / replayCursorSwarm()
- * ─────────────────────────────────────────────────────────────────────────────
+ * Public controls: window.triggerCursorSwarm() / stopCursorSwarm() / replayCursorSwarm()
  */
 
 export type Agent = {
   name: string;
   color: string;
-  /** spring stiffness */
   k: number;
-  /** velocity damping per second */
   damp: number;
-  /** orbit radius around the pointer in flock mode */
   radius: number;
-  /** starting angle for the orbit */
   angle: number;
 };
 
@@ -40,30 +29,13 @@ export const AGENTS: Agent[] = [
   { name: "QA", color: "#7CE38B", k: 4.6, damp: 0.88, radius: 34, angle: 6.1 },
 ];
 
-/** The build timeline, in ms. Phases overlap — agents work simultaneously. */
-const PHASES: { phase: string; start: number; end: number }[] = [
-  { phase: "nav", start: 1000, end: 4000 },
-  { phase: "hero", start: 1000, end: 4000 },
-  { phase: "about", start: 4000, end: 7000 },
-  { phase: "work", start: 4000, end: 7000 },
-  { phase: "projects", start: 7000, end: 10000 },
-  { phase: "interests", start: 10000, end: 12000 },
-  { phase: "mun", start: 10000, end: 12000 },
-  { phase: "wishlist", start: 12000, end: 14000 },
-  { phase: "contact", start: 12000, end: 14000 },
-  { phase: "footer", start: 14000, end: 15000 },
-];
-
-const TOTAL_MS = 15000;
-const GATHER_MS = 1000;
+type BuildStage = "survey" | "layout" | "assemble" | "polish" | "qa" | "complete" | "paused";
 
 type Target = {
   el: HTMLElement;
   phase: string;
+  label: string;
   revealed: boolean;
-  /** when this target's reveal should fire, ms from start */
-  at: number;
-  agent: number;
 };
 
 type Cursor = {
@@ -73,13 +45,14 @@ type Cursor = {
   y: number;
   vx: number;
   vy: number;
-  /** current assignment */
-  target: Target | null;
-  /** ms remaining on the current assignment */
-  hold: number;
-  /** the selection box this cursor owns */
-  box: HTMLDivElement | null;
-  badge: HTMLDivElement | null;
+};
+
+type SwarmUpdate = {
+  stage: BuildStage;
+  section: string;
+  completed: number;
+  total: number;
+  progress: number;
 };
 
 const SVG_POINTER = (color: string) => `
@@ -88,46 +61,72 @@ const SVG_POINTER = (color: string) => `
         fill="${color}" stroke="#0C0C0B" stroke-width="1.3" stroke-linejoin="round"/>
 </svg>`;
 
+const PHASE_LABELS: Record<string, string> = {
+  nav: "Navigation",
+  hero: "Hero / first impression",
+  about: "About / story",
+  work: "Projects / case studies",
+  projects: "Projects / case studies",
+  interests: "Interests / explorations",
+  mun: "MUN showcase",
+  wishlist: "Dream setup / agent studio",
+  contact: "Contact",
+  footer: "Footer / final details",
+};
+
+const emit = (detail: SwarmUpdate) => {
+  window.dispatchEvent(new CustomEvent<SwarmUpdate>("portfolio:swarm-update", { detail }));
+};
+
 export class CursorSwarm {
   private cursors: Cursor[] = [];
   private targets: Target[] = [];
   private raf = 0;
-  private startTime = 0;
-  private mode: "idle" | "building" | "flock" = "idle";
-  private mouse = { x: 0, y: 0 };
-  private lastMouse = { x: 0, y: 0 };
   private lastT = 0;
+  private mode: "idle" | "building" = "idle";
+  private stage: BuildStage = "survey";
+  private stageStartedAt = 0;
+  private activeIndex = -1;
+  private workProgress = 0;
+  private lastProgressEmit = 0;
   private scrollTarget = 0;
   private root: HTMLDivElement | null = null;
-  private onMove = (e: PointerEvent) => {
-    this.mouse.x = e.clientX;
-    this.mouse.y = e.clientY;
-  };
-  private onResize = () => this.measure();
-  private onVisibility = () => {
-    if (document.hidden) this.pause();
-    else if (this.mode !== "idle") this.resume();
-  };
+  private box: HTMLDivElement | null = null;
+  private badge: HTMLDivElement | null = null;
+  private progressFill: HTMLDivElement | null = null;
+  private savedScrollBehavior = "";
   private reduced = false;
 
-  /* ── lifecycle ─────────────────────────────────────────────────────────── */
+  private onResize = () => this.measure();
+  private onVisibility = () => {
+    if (document.hidden) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    } else if (this.mode !== "idle" && !this.raf) {
+      this.lastT = performance.now();
+      this.loop(this.lastT);
+    }
+  };
 
   start() {
     if (this.mode !== "idle") return;
     this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Reduced motion: reveal everything, no swarm.
     if (this.reduced) {
       document.querySelectorAll<HTMLElement>("[data-swarm]").forEach((el) => {
         el.style.opacity = "1";
         el.style.transform = "none";
       });
+      emit({ stage: "complete", section: "Reduced-motion mode", completed: 0, total: 0, progress: 100 });
       return;
     }
 
+    this.measure();
+    if (!this.targets.length) return;
+
+    this.savedScrollBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = "auto";
     document.documentElement.classList.add("swarm-mode");
-    this.mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    this.lastMouse = { ...this.mouse };
 
     this.root = document.createElement("div");
     this.root.className = "swarm-layer";
@@ -135,69 +134,66 @@ export class CursorSwarm {
     document.body.appendChild(this.root);
 
     this.buildCursors();
-    this.measure();
-
-    window.addEventListener("pointermove", this.onMove, { passive: true });
     window.addEventListener("resize", this.onResize, { passive: true });
     document.addEventListener("visibilitychange", this.onVisibility);
 
     this.mode = "building";
-    this.startTime = performance.now();
-    this.lastT = this.startTime;
-    this.scrollTarget = 0;
+    this.stage = "survey";
+    this.stageStartedAt = performance.now();
+    this.activeIndex = -1;
+    this.workProgress = 0;
+    this.lastProgressEmit = 0;
+    this.lastT = this.stageStartedAt;
     window.scrollTo(0, 0);
-    this.loop(this.startTime);
+    emit({ stage: "survey", section: "Mapping the page structure", completed: 0, total: this.targets.length, progress: 0 });
+    this.loop(this.lastT);
   }
 
   stop() {
     if (this.mode === "idle") return;
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
-
-    window.removeEventListener("pointermove", this.onMove);
-    window.removeEventListener("resize", this.onResize);
-    document.removeEventListener("visibilitychange", this.onVisibility);
-
-    for (const c of this.cursors) {
-      c.box?.remove();
-      c.badge?.remove();
-      c.el.remove();
-    }
-    this.cursors = [];
-    this.root?.remove();
-    this.root = null;
-
-    // Restore every element the swarm touched.
-    document.querySelectorAll<HTMLElement>("[data-swarm]").forEach((el) => {
-      el.style.removeProperty("opacity");
-      el.style.removeProperty("transform");
-      el.style.removeProperty("transition");
+    this.cleanup(true);
+    emit({
+      stage: "paused",
+      section: this.activeIndex >= 0 ? this.targets[this.activeIndex]?.label ?? "Build paused" : "Build paused",
+      completed: this.targets.filter((target) => target.revealed).length,
+      total: this.targets.length,
+      progress: this.targets.length ? Math.round((this.targets.filter((target) => target.revealed).length / this.targets.length) * 100) : 0,
     });
-    document.documentElement.classList.remove("swarm-mode");
-    this.mode = "idle";
   }
 
   replay() {
     this.stop();
-    // Let the DOM settle, then run again.
-    window.setTimeout(() => this.start(), 60);
+    window.setTimeout(() => this.start(), 80);
   }
 
-  private pause() {
+  private cleanup(resetTargets: boolean) {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
-  }
+    window.removeEventListener("resize", this.onResize);
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    this.box?.remove();
+    this.badge?.remove();
+    this.root?.remove();
+    this.box = null;
+    this.badge = null;
+    this.progressFill = null;
+    this.root = null;
+    this.cursors = [];
 
-  private resume() {
-    if (this.mode === "idle" || this.raf) return;
-    this.lastT = performance.now();
-    this.loop(this.lastT);
+    document.documentElement.classList.remove("swarm-mode");
+    document.documentElement.style.scrollBehavior = this.savedScrollBehavior;
+    if (resetTargets) {
+      document.querySelectorAll<HTMLElement>("[data-swarm]").forEach((el) => {
+        el.style.removeProperty("opacity");
+        el.style.removeProperty("transform");
+        el.style.removeProperty("transition");
+      });
+    }
+    this.mode = "idle";
   }
-
-  /* ── setup ─────────────────────────────────────────────────────────────── */
 
   private buildCursors() {
-    const count = window.innerWidth < 700 ? 5 : AGENTS.length;
+    const count = window.innerWidth < 700 ? 4 : AGENTS.length;
     for (let i = 0; i < count; i++) {
       const agent = AGENTS[i];
       const el = document.createElement("div");
@@ -208,241 +204,263 @@ export class CursorSwarm {
         ${SVG_POINTER(agent.color)}
         <span class="swarm-pill">${agent.name}</span>`;
 
-      // Fly in from off-screen edges.
-      const fromLeft = i % 2 === 0;
-      const x = fromLeft ? -80 : window.innerWidth + 80;
-      const y = (window.innerHeight / (count + 1)) * (i + 1);
+      const x = window.innerWidth / 2;
+      const y = 110 + (i % 2) * 24;
       el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       this.root!.appendChild(el);
-
-      this.cursors.push({
-        agent,
-        el,
-        x,
-        y,
-        vx: 0,
-        vy: 0,
-        target: null,
-        hold: 0,
-        box: null,
-        badge: null,
-      });
+      this.cursors.push({ agent, el, x, y, vx: 0, vy: 0 });
     }
   }
 
-  /** Collect every [data-swarm] element and schedule its reveal. */
   private measure() {
-    const els = Array.from(document.querySelectorAll<HTMLElement>("[data-swarm]"));
-    const byPhase = new Map<string, HTMLElement[]>();
-    for (const el of els) {
-      const phase = el.dataset.swarmPhase || "hero";
-      if (!byPhase.has(phase)) byPhase.set(phase, []);
-      byPhase.get(phase)!.push(el);
-    }
-
-    this.targets = [];
-    for (const { phase, start, end } of PHASES) {
-      const list = byPhase.get(phase);
-      if (!list?.length) continue;
-      const span = Math.max(1, end - start);
-      list.forEach((el, i) => {
-        this.targets.push({
-          el,
-          phase,
-          revealed: false,
-          at: start + (span * (i + 0.5)) / list.length,
-          agent: i % this.cursors.length,
-        });
-      });
-    }
-    this.targets.sort((a, b) => a.at - b.at);
+    this.targets = Array.from(document.querySelectorAll<HTMLElement>("[data-swarm]")).map((el) => {
+      const phase = el.dataset.swarmPhase || "section";
+      return {
+        el,
+        phase,
+        label: PHASE_LABELS[phase] ?? phase.replace(/[-_]/g, " "),
+        revealed: false,
+      };
+    });
   }
-
-  /* ── the loop ──────────────────────────────────────────────────────────── */
 
   private loop = (t: number) => {
+    if (this.mode !== "building") return;
     const dt = Math.min((t - this.lastT) / 1000, 0.05);
     this.lastT = t;
-
-    if (this.mode === "building") {
-      const elapsed = t - this.startTime;
-      this.stepBuild(elapsed, dt);
-      if (elapsed >= TOTAL_MS) this.enterFlock();
-    } else if (this.mode === "flock") {
-      this.stepFlock(dt);
-    }
-
-    this.raf = requestAnimationFrame(this.loop);
+    this.stepBuild(t, dt);
+    if (this.mode === "building") this.raf = requestAnimationFrame(this.loop);
   };
 
-  /* ── build phase ───────────────────────────────────────────────────────── */
-
-  private stepBuild(elapsed: number, dt: number) {
-    // Scroll so the phase being worked on is on screen.
-    const active = this.targets.find((tg) => !tg.revealed && elapsed >= tg.at - 400);
-    if (active) {
-      const rect = active.el.getBoundingClientRect();
-      const abs = rect.top + window.scrollY;
-      this.scrollTarget = Math.max(0, abs - window.innerHeight * 0.34);
+  private stepBuild(now: number, dt: number) {
+    if (this.stage === "survey") {
+      const p = Math.min(1, (now - this.stageStartedAt) / 650);
+      const eased = 1 - Math.pow(1 - p, 3);
+      this.cursors.forEach((cursor, i) => {
+        const tx = window.innerWidth / 2 + ((i % 4) - 1.5) * 30;
+        const ty = 112 + Math.floor(i / 4) * 30;
+        this.spring(cursor, tx, ty, dt, 7.5, 0.84);
+        this.place(cursor);
+      });
+      if (p >= 1) this.beginTarget(0, now);
+      return;
     }
-    const cur = window.scrollY;
-    if (Math.abs(this.scrollTarget - cur) > 1) {
-      window.scrollTo(0, cur + (this.scrollTarget - cur) * Math.min(1, dt * 3.2));
+
+    if (this.stage === "qa") {
+      this.cursors.forEach((cursor, i) => {
+        const tx = window.innerWidth / 2 + ((i % 4) - 1.5) * 24;
+        const ty = 82 + Math.floor(i / 4) * 18;
+        this.spring(cursor, tx, ty, dt, 8, 0.84);
+        this.place(cursor);
+      });
+      if (now - this.stageStartedAt > 850) this.finish();
+      return;
     }
 
-    // Gather: everyone converges on the centre first.
-    if (elapsed < GATHER_MS) {
-      const p = elapsed / GATHER_MS;
-      const ease = 1 - Math.pow(1 - p, 3);
-      for (const c of this.cursors) {
-        const tx = window.innerWidth / 2 + Math.cos(c.agent.angle) * 90;
-        const ty = window.innerHeight / 2 + Math.sin(c.agent.angle) * 60;
-        c.x += (tx - c.x) * ease * 0.16;
-        c.y += (ty - c.y) * ease * 0.16;
-        this.place(c);
+    const target = this.targets[this.activeIndex];
+    if (!target) return;
+
+    const currentScroll = window.scrollY;
+    if (Math.abs(this.scrollTarget - currentScroll) > 1) {
+      window.scrollTo(0, currentScroll + (this.scrollTarget - currentScroll) * Math.min(1, dt * 5));
+    }
+
+    const rect = target.el.getBoundingClientRect();
+    const visible = this.visibleRect(rect);
+    const anchors = this.anchors(visible);
+    this.cursors.forEach((cursor, i) => {
+      const point = anchors[i % anchors.length];
+      this.spring(cursor, point.x, point.y, dt, 8.5, 0.82);
+      this.place(cursor);
+    });
+    this.updateBox(visible);
+
+    if (this.stage === "layout") {
+      const settled = Math.abs(this.scrollTarget - window.scrollY) < 4 &&
+        this.cursors.every((cursor, i) => {
+          const point = anchors[i % anchors.length];
+          return Math.hypot(cursor.x - point.x, cursor.y - point.y) < 42;
+        });
+      if (settled || now - this.stageStartedAt > 2400) {
+        this.stage = "assemble";
+        this.stageStartedAt = now;
+        this.workProgress = 0;
+        this.lastProgressEmit = 0;
+        this.setBadgeText("ASSEMBLING · 0%");
+        this.emitProgress();
       }
       return;
     }
 
-    // Assign targets whose time has come.
-    for (const tg of this.targets) {
-      if (tg.revealed || elapsed < tg.at) continue;
-      const c = this.cursors[tg.agent % this.cursors.length];
-      if (!c.target) {
-        c.target = tg;
-        c.hold = 900;
-        this.openBox(c, tg);
+    if (this.stage === "assemble") {
+      this.workProgress = Math.min(1, (now - this.stageStartedAt) / 1050);
+      if (this.progressFill) this.progressFill.style.width = `${this.workProgress * 100}%`;
+      this.setBadgeText(`BUILDING · ${Math.round(this.workProgress * 100)}%`);
+
+      // The cursor team traces a measured clockwise pass around the real block.
+      const sweep = this.workProgress * Math.PI * 2;
+      this.cursors.forEach((cursor, i) => {
+        const point = anchors[i % anchors.length];
+        const nudge = Math.sin(sweep + i * 0.7) * 3;
+        this.spring(cursor, point.x + nudge, point.y + nudge, dt, 7.5, 0.84);
+        this.place(cursor);
+      });
+
+      if (now - this.lastProgressEmit > 110) {
+        this.lastProgressEmit = now;
+        this.emitProgress();
       }
-    }
-
-    for (const c of this.cursors) {
-      const tg = c.target;
-      if (!tg) {
-        // Idle drift toward the current scroll focus.
-        const tx = window.innerWidth * (0.3 + 0.4 * Math.sin(c.agent.angle + elapsed / 1400));
-        const ty = window.innerHeight * (0.35 + 0.3 * Math.cos(c.agent.angle + elapsed / 1700));
-        this.spring(c, tx, ty, dt, 2.4, 0.9);
-        this.place(c);
-        continue;
+      if (this.workProgress >= 1) {
+        this.reveal(target);
+        this.stage = "polish";
+        this.stageStartedAt = now;
+        emit({
+          stage: "polish",
+          section: target.label,
+          completed: this.targets.filter((item) => item.revealed).length,
+          total: this.targets.length,
+          progress: Math.round((this.targets.filter((item) => item.revealed).length / this.targets.length) * 100),
+        });
       }
+      return;
+    }
 
-      const rect = tg.el.getBoundingClientRect();
-      // Aim at a point on the element's edge, not its centre.
-      const ax = rect.left + rect.width * (0.2 + 0.6 * ((c.agent.angle % 1) + 1) / 2);
-      const ay = rect.top + rect.height * 0.5;
-      this.spring(c, ax, ay, dt, 6.5, 0.82);
-      this.place(c);
-      this.updateBox(c, rect);
-
-      c.hold -= dt * 1000;
-      if (c.hold <= 0) {
-        this.reveal(tg);
-        this.closeBox(c);
-        c.target = null;
-      }
+    if (this.stage === "polish" && now - this.stageStartedAt > 360) {
+      this.box?.remove();
+      this.badge?.remove();
+      this.box = null;
+      this.badge = null;
+      this.progressFill = null;
+      this.beginTarget(this.activeIndex + 1, now);
     }
   }
 
-  private reveal(tg: Target) {
-    if (tg.revealed) return;
-    tg.revealed = true;
-    const el = tg.el;
-    el.style.transition = "opacity 620ms cubic-bezier(0.16,1,0.3,1), transform 620ms cubic-bezier(0.16,1,0.3,1)";
-    el.style.opacity = "1";
-    el.style.transform = "none";
-  }
-
-  /* ── selection boxes ───────────────────────────────────────────────────── */
-
-  private openBox(c: Cursor, tg: Target) {
-    const box = document.createElement("div");
-    box.className = "swarm-box";
-    box.style.setProperty("--agent", c.agent.color);
-    box.innerHTML = `<i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i>`;
-    this.root!.appendChild(box);
-
-    const badge = document.createElement("div");
-    badge.className = "swarm-badge";
-    badge.style.setProperty("--agent", c.agent.color);
-    this.root!.appendChild(badge);
-
-    c.box = box;
-    c.badge = badge;
-    void tg;
-  }
-
-  private updateBox(c: Cursor, rect: DOMRect) {
-    if (!c.box || !c.badge) return;
-    c.box.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
-    c.box.style.width = `${rect.width}px`;
-    c.box.style.height = `${rect.height}px`;
-    c.badge.textContent = `${Math.round(rect.width)} × ${Math.round(rect.height)}`;
-    c.badge.style.transform = `translate3d(${rect.left}px, ${rect.top - 22}px, 0)`;
-  }
-
-  private closeBox(c: Cursor) {
-    c.box?.remove();
-    c.badge?.remove();
-    c.box = null;
-    c.badge = null;
-  }
-
-  /* ── flock phase ───────────────────────────────────────────────────────── */
-
-  private enterFlock() {
-    this.mode = "flock";
-    for (const c of this.cursors) {
-      this.closeBox(c);
-      c.target = null;
+  private beginTarget(index: number, now: number) {
+    if (index >= this.targets.length) {
+      this.stage = "qa";
+      this.stageStartedAt = now;
+      this.scrollTarget = 0;
+      emit({
+        stage: "qa",
+        section: "Checking the complete page",
+        completed: this.targets.length,
+        total: this.targets.length,
+        progress: 100,
+      });
+      return;
     }
-    // Reveal anything the timeline missed.
-    for (const tg of this.targets) this.reveal(tg);
-    // Settle back to the top.
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    this.activeIndex = index;
+    const target = this.targets[index];
+    target.revealed = false;
+    const rect = target.el.getBoundingClientRect();
+    this.scrollTarget = Math.max(0, rect.top + window.scrollY - window.innerHeight * 0.17);
+    this.stage = "layout";
+    this.stageStartedAt = now;
+    this.openBox();
+    emit({
+      stage: "layout",
+      section: target.label,
+      completed: this.targets.filter((item) => item.revealed).length,
+      total: this.targets.length,
+      progress: Math.round((this.targets.filter((item) => item.revealed).length / this.targets.length) * 100),
+    });
   }
 
-  private stepFlock(dt: number) {
-    const moving = Math.hypot(this.mouse.x - this.lastMouse.x, this.mouse.y - this.lastMouse.y) > 0.6;
-    this.lastMouse.x += (this.mouse.x - this.lastMouse.x) * Math.min(1, dt * 6);
-    this.lastMouse.y += (this.mouse.y - this.lastMouse.y) * Math.min(1, dt * 6);
-
-    const t = performance.now() / 1000;
-    for (const c of this.cursors) {
-      // When the mouse rests, the flock orbits its last position.
-      const orbit = moving ? 0 : 1;
-      const a = c.agent.angle + t * (0.35 + c.agent.radius / 400);
-      const tx = this.lastMouse.x + Math.cos(a) * c.agent.radius * (0.55 + orbit * 0.45);
-      const ty = this.lastMouse.y + Math.sin(a) * c.agent.radius * (0.55 + orbit * 0.45);
-      this.spring(c, tx, ty, dt, c.agent.k, c.agent.damp);
-      this.place(c);
-    }
+  private visibleRect(rect: DOMRect) {
+    const left = Math.max(18, Math.min(window.innerWidth - 18, rect.left));
+    const right = Math.max(left + 24, Math.min(window.innerWidth - 18, rect.right));
+    const top = Math.max(78, Math.min(window.innerHeight - 24, rect.top));
+    const bottom = Math.max(top + 24, Math.min(window.innerHeight - 24, rect.bottom));
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
   }
 
-  /* ── physics ───────────────────────────────────────────────────────────── */
-
-  private spring(c: Cursor, tx: number, ty: number, dt: number, k: number, damp: number) {
-    c.vx += (tx - c.x) * k * dt;
-    c.vy += (ty - c.y) * k * dt;
-    const d = Math.pow(damp, dt * 60);
-    c.vx *= d;
-    c.vy *= d;
-    c.x += c.vx * dt * 60;
-    c.y += c.vy * dt * 60;
+  private anchors(rect: { left: number; top: number; right: number; bottom: number; width: number; height: number }) {
+    const midX = rect.left + rect.width / 2;
+    const midY = rect.top + rect.height / 2;
+    return [
+      { x: rect.left, y: rect.top },
+      { x: midX, y: rect.top },
+      { x: rect.right, y: rect.top },
+      { x: rect.right, y: midY },
+      { x: rect.right, y: rect.bottom },
+      { x: midX, y: rect.bottom },
+      { x: rect.left, y: rect.bottom },
+      { x: rect.left, y: midY },
+    ];
   }
 
-  private place(c: Cursor) {
-    c.el.style.transform = `translate3d(${c.x}px, ${c.y}px, 0)`;
+  private openBox() {
+    this.box = document.createElement("div");
+    this.box.className = "swarm-box";
+    this.box.innerHTML = `
+      <i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i>
+      <span class="swarm-progress-track"><span class="swarm-progress-fill"></span></span>`;
+    this.root!.appendChild(this.box);
+    this.progressFill = this.box.querySelector<HTMLSpanElement>(".swarm-progress-fill");
+
+    this.badge = document.createElement("div");
+    this.badge.className = "swarm-badge";
+    this.root!.appendChild(this.badge);
+    this.setBadgeText("LAYOUT · ALIGNING");
+  }
+
+  private updateBox(rect: { left: number; top: number; width: number; height: number }) {
+    if (!this.box || !this.badge) return;
+    this.box.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
+    this.box.style.width = `${rect.width}px`;
+    this.box.style.height = `${rect.height}px`;
+    this.badge.style.transform = `translate3d(${rect.left}px, ${Math.max(58, rect.top - 24)}px, 0)`;
+  }
+
+  private setBadgeText(text: string) {
+    if (this.badge) this.badge.textContent = text;
+  }
+
+  private emitProgress() {
+    const target = this.targets[this.activeIndex];
+    emit({
+      stage: this.stage,
+      section: target?.label ?? "Building",
+      completed: this.targets.filter((item) => item.revealed).length,
+      total: this.targets.length,
+      progress: Math.round((this.targets.filter((item) => item.revealed).length / this.targets.length) * 100),
+    });
+  }
+
+  private reveal(target: Target) {
+    if (target.revealed) return;
+    target.revealed = true;
+    target.el.style.transition = "opacity 520ms cubic-bezier(0.16,1,0.3,1), transform 520ms cubic-bezier(0.16,1,0.3,1)";
+    target.el.style.opacity = "1";
+    target.el.style.transform = "none";
+  }
+
+  private finish() {
+    emit({ stage: "complete", section: "All sections assembled · quality check complete", completed: this.targets.length, total: this.targets.length, progress: 100 });
+    // The crew clocks out. No endless orbiting or random cursor movement.
+    this.cleanup(false);
+  }
+
+  private spring(cursor: Cursor, tx: number, ty: number, dt: number, k: number, damp: number) {
+    cursor.vx += (tx - cursor.x) * k * dt;
+    cursor.vy += (ty - cursor.y) * k * dt;
+    const damping = Math.pow(damp, dt * 60);
+    cursor.vx *= damping;
+    cursor.vy *= damping;
+    cursor.x += cursor.vx * dt * 60;
+    cursor.y += cursor.vy * dt * 60;
+  }
+
+  private place(cursor: Cursor) {
+    cursor.el.style.transform = `translate3d(${cursor.x}px, ${cursor.y}px, 0)`;
   }
 }
-
-/* ── singleton + public controls ─────────────────────────────────────────── */
 
 let instance: CursorSwarm | null = null;
 
 export function triggerCursorSwarm() {
   if (!instance) instance = new CursorSwarm();
-  // A completed flock remains active; the primary button should replay it,
-  // not silently do nothing on the second click.
   if (isSwarmRunning()) instance.replay();
   else instance.start();
 }
