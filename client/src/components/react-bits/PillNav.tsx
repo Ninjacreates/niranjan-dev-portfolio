@@ -1,3 +1,4 @@
+import "./PillNav.css";
 import {
   useEffect,
   useId,
@@ -218,69 +219,3 @@ export default function PillNav({
       data-hover={hoverEffect}
       data-indicator={indicator}
       data-surface={surface}
-      data-collapsed={collapsed ? "" : undefined}
-      data-open={open ? "" : undefined}
-      aria-label={ariaLabel}
-      style={{ ...palette, ...style } as CSSProperties}
-    >
-      {logo ? (
-        <span ref={logoRef} className="pill-nav__logo">
-          <a className="pill-nav__logo-link" href={logoHref} aria-label={logoAlt} onPointerEnter={spinLogo}>
-            <span className="pill-nav__mark">
-              {typeof logo === "string" ? <img src={logo} alt="" draggable={false} /> : logo}
-            </span>
-          </a>
-          <span className="pill-nav__rim" />
-        </span>
-      ) : null}
-
-      <div className="pill-nav__bar">
-        <div className="pill-nav__track" ref={trackRef}>
-          <ul className="pill-nav__list">
-            {items.map((item, index) => (
-              <li
-                key={`${item.label}-${index}`}
-                ref={(element) => { slotRefs.current[index] = element; }}
-                className="pill-nav__slot"
-                data-active={index === activeIndex ? "" : undefined}
-                onPointerEnter={(event) => {
-                  if (event.pointerType !== "touch") event.currentTarget.dataset.hover = "";
-                }}
-                onPointerLeave={(event) => { delete event.currentTarget.dataset.hover; }}
-              >
-                {renderLink(item, index)}
-              </li>
-            ))}
-          </ul>
-          {indicator === "dot" ? <span className="pill-nav__dot" style={{ left: dotX }} aria-hidden="true" /> : null}
-        </div>
-      </div>
-
-      <button
-        type="button"
-        className="pill-nav__toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={open ? "Close menu" : "Open menu"}
-        onClick={toggle}
-      >
-        <span className="pill-nav__burger" aria-hidden="true"><i /><i /></span>
-      </button>
-
-      {collapsed && open ? (
-        <div className="pill-nav__panel" id={panelId}>
-          <ul className="pill-nav__menu">
-            {items.map((item, index) => <li key={`${item.label}-mobile-${index}`}>{renderLink(item, index, true)}</li>)}
-          </ul>
-          <span className="pill-nav__rim" />
-        </div>
-      ) : null}
-
-      <div ref={measureRef} className="pill-nav__measure" aria-hidden="true">
-        <ul ref={measureListRef} className="pill-nav__list">
-          {items.map((item, index) => <li className="pill-nav__slot" key={`${item.label}-measure-${index}`}><span className="pill-nav__item">{item.icon}<span>{item.label}</span></span></li>)}
-        </ul>
-      </div>
-    </nav>
-  );
-}
