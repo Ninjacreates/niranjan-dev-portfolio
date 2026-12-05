@@ -776,29 +776,68 @@ function Contact() {
 
 /* ── agent studio ───────────────────────────────────────────────────────── */
 
-function AgentStudio() {
-  const [status, setStatus] = useState<"ready" | "building" | "flocking" | "paused">("ready");
-  const timer = useRef<number | null>(null);
+type SwarmBuildInfo = {
+  stage: "survey" | "layout" | "assemble" | "polish" | "qa" | "complete" | "paused";
+  section: string;
+  completed: number;
+  total: number;
+  progress: number;
+};
 
-  useEffect(() => () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
+const BUILD_STEPS = [
+  { key: "survey", label: "Survey", detail: "Map the page" },
+  { key: "layout", label: "Layout", detail: "Align the section" },
+  { key: "assemble", label: "Assemble", detail: "Build the block" },
+  { key: "polish", label: "Polish", detail: "Finish the details" },
+  { key: "qa", label: "Quality", detail: "Check the whole page" },
+] as const;
+
+function AgentStudio() {
+  const [status, setStatus] = useState<"ready" | "building" | "complete" | "paused">("ready");
+  const [buildInfo, setBuildInfo] = useState<SwarmBuildInfo>({
+    stage: "survey",
+    section: "Waiting for launch",
+    completed: 0,
+    total: 0,
+    progress: 0,
+  });
+
+  useEffect(() => {
+    const onBuildUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<SwarmBuildInfo>).detail;
+      if (!detail) return;
+      setBuildInfo(detail);
+      if (detail.stage === "complete") setStatus("complete");
+      else if (detail.stage === "paused") setStatus("paused");
+      else setStatus("building");
+    };
+    window.addEventListener("portfolio:swarm-update", onBuildUpdate);
+    return () => window.removeEventListener("portfolio:swarm-update", onBuildUpdate);
   }, []);
 
   const runAgents = () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
     setStatus("building");
+    setBuildInfo({ stage: "survey", section: "Mapping the page structure", completed: 0, total: 0, progress: 0 });
     replayCursorSwarm();
-    timer.current = window.setTimeout(() => setStatus("flocking"), 15000);
   };
 
   const stopAgents = () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
     stopCursorSwarm();
     setStatus("paused");
   };
 
-  const statusLabel = status === "building" ? "BUILD SEQUENCE ACTIVE" : status === "flocking" ? "FLOCK FOLLOWING POINTER" : status === "paused" ? "AGENTS DISMISSED" : "STANDING BY";
+  const statusLabel = status === "building"
+    ? "CREW BUILDING THE PAGE"
+    : status === "complete"
+      ? "BUILD + QUALITY CHECK COMPLETE"
+      : status === "paused"
+        ? "BUILD PAUSED"
+        : "STANDING BY";
+
+  const activeStep = BUILD_STEPS.findIndex((step) => step.key === buildInfo.stage);
+  const overallProgress = buildInfo.total > 0
+    ? Math.round((buildInfo.completed / buildInfo.total) * 100)
+    : buildInfo.progress;
 
   return (
     <LiquidGlassPanel
@@ -818,18 +857,49 @@ function AgentStudio() {
         <div>
           <span className="section-index mono">06 / AGENT STUDIO</span>
           <h2 className="agent-studio-title">A SMALL TEAM.<br /><span>ONE BIG BUILD.</span></h2>
-          <p className="agent-studio-copy">Eight little specialists, one portfolio, and a 15-second build sequence. Start the swarm to watch them reveal the page, then move your pointer to lead the flock.</p>
+          <p className="agent-studio-copy">This crew doesn't wander. All eight agents map a real section, take positions around its edges, assemble it together, and move on only when the build is complete. A final quality pass checks the full page.</p>
         </div>
         <div className="agent-console">
-          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" || status === "flocking" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS</div>
+          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS</div>
           <div className="agent-console-status mono">{statusLabel}</div>
           <div className="agent-console-actions">
-            <button type="button" className="btn solid" onClick={runAgents}>Run the swarm <span aria-hidden="true">↗</span></button>
-            <button type="button" className="btn ghost" onClick={stopAgents}>Dismiss</button>
+            <button type="button" className="btn solid" onClick={runAgents}>Build the portfolio <span aria-hidden="true">↗</span></button>
+            <button type="button" className="btn ghost" onClick={stopAgents}>Pause crew</button>
           </div>
-          <span className="agent-console-hint mono">TIP: MOVE YOUR POINTER AFTER THE BUILD</span>
+          <span className="agent-console-hint mono">THE CREW CLOCKS OUT AFTER QA · RUN AGAIN ANYTIME</span>
         </div>
       </div>
+
+      <section className="build-timeline" aria-label="Live portfolio build timeline" aria-live="polite">
+        <div className="build-timeline-heading">
+          <div>
+            <span className="mono">LIVE BUILD TRACKER</span>
+            <h3>From blank canvas to finished page.</h3>
+          </div>
+          <strong className="build-total mono">{overallProgress}%</strong>
+        </div>
+        <div className="build-progress-track">
+          <span style={{ width: `${overallProgress}%` }} />
+        </div>
+        <div className="build-timeline-meta mono">
+          <span>{buildInfo.section}</span>
+          <span>{buildInfo.completed}/{buildInfo.total || "—"} sections assembled</span>
+        </div>
+        <div className="build-timeline-steps">
+          {BUILD_STEPS.map((step, index) => {
+            const done = status === "complete" || (activeStep >= 0 && index < activeStep);
+            const active = status === "building" && index === activeStep;
+            return (
+              <div className={`build-step${done ? " is-done" : ""}${active ? " is-active" : ""}`} key={step.key}>
+                <span className="build-step-node">{done ? "✓" : `0${index + 1}`}</span>
+                <strong>{step.label}</strong>
+                <small>{step.detail}</small>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <div className="agent-roster" aria-label="The eight cursor agents">
         {AGENTS.map((agent, index) => (
           <article className="agent-card" key={agent.name} style={{ ["--agent-color" as string]: agent.color }}>
@@ -840,7 +910,7 @@ function AgentStudio() {
           </article>
         ))}
       </div>
-      <div className="agent-studio-foot mono"><span>POINTERS ARE DECORATIVE · THEY NEVER BLOCK CLICKS</span><span>ESC / DISMISS TO CLEAR</span></div>
+      <div className="agent-studio-foot mono"><span>ONE SECTION AT A TIME · EIGHT AGENTS IN FORMATION</span><span>NO RANDOM ORBIT · NO MAGIC REVEALS</span></div>
     </LiquidGlassPanel>
   );
 }
