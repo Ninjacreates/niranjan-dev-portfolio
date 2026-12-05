@@ -42,7 +42,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build the static portfolio
+      - name: Run TypeScript checks\n        run: pnpm typecheck\n\n      - name: Build the static portfolio
         run: pnpm build:web
         env:
           GITHUB_PAGES: "true"
