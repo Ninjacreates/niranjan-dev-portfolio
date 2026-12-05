@@ -93,7 +93,7 @@ export class CursorSwarm {
   private root: HTMLDivElement | null = null;
   private box: HTMLDivElement | null = null;
   private badge: HTMLDivElement | null = null;
-  private progressFill: HTMLDivElement | null = null;
+  private progressFill: HTMLSpanElement | null = null;
   private savedScrollBehavior = "";
   private reduced = false;
 
@@ -235,7 +235,6 @@ export class CursorSwarm {
   private stepBuild(now: number, dt: number) {
     if (this.stage === "survey") {
       const p = Math.min(1, (now - this.stageStartedAt) / 650);
-      const eased = 1 - Math.pow(1 - p, 3);
       this.cursors.forEach((cursor, i) => {
         const tx = window.innerWidth / 2 + ((i % 4) - 1.5) * 30;
         const ty = 112 + Math.floor(i / 4) * 30;
