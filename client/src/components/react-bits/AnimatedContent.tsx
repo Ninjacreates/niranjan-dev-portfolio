@@ -167,7 +167,7 @@ export default function AnimatedContent({
         };
         if (blur > 0) out.filter = `blur(${blur}px)`;
         if (stagger > 0) out.stagger = { each: stagger, from: staggerFrom };
-        gsap.to(targets, out);
+        gsap.to(targets, out as never);
       };
 
       const timeline = gsap.timeline({
@@ -179,7 +179,7 @@ export default function AnimatedContent({
           if (once && !scrub) disappear();
         },
       });
-      timeline.fromTo(targets, from, to, scrub ? 0 : Math.max(delay, 0));
+      timeline.fromTo(targets, from as never, to as never, scrub ? 0 : Math.max(delay, 0));
 
       if (trigger === "mount") {
         timeline.play();
