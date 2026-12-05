@@ -257,6 +257,9 @@ export function replayCursorSwarm() {
   if (launchFrame) cancelAnimationFrame(launchFrame);
   launchFrame = 0;
   restoreScrollBehavior();
+  if (launchFrame) cancelAnimationFrame(launchFrame);
+  launchFrame = 0;
+  restoreScrollBehavior();
   instance = null;
   window.setTimeout(startBuild, 90);
 }
