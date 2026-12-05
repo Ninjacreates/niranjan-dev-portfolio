@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, lazy, Suspense, useCallback } from "react";
 import { LogoMark, Wordmark } from "@/components/branding/Logo";
 import { LiquidGlassPanel } from "@/components/ui/LiquidGlassPanel";
+import AnimatedContent from "@/components/ui/AnimatedContent";
+import PillNav from "@/components/ui/PillNav";
 import { PROJECT_ART } from "@/components/projects/ProjectArt";
 import { INTEREST_ART } from "@/components/interests/InterestArt";
 import { AGENTS, installSwarmControls, triggerCursorSwarm, replayCursorSwarm, stopCursorSwarm } from "@/components/swarm/swarmEngine";
@@ -142,131 +144,21 @@ function useReveal<T extends HTMLElement>() {
 /* ── nav ────────────────────────────────────────────────────────────────── */
 
 function Nav({ theme, onThemeChange }: { theme: ThemeId; onThemeChange: (nextTheme: ThemeId) => void }) {
-  const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState("");
-  const [open, setOpen] = useState(false);
-  const [sectionsOpen, setSectionsOpen] = useState(false);
-  const activeItem = nav.find((n) => n.href.slice(1) === active);
-
+  const [scrolled, setScrolled] = useState(false); const [active, setActive] = useState("");
+  useEffect(() => { const onScroll = () => setScrolled(window.scrollY > 24); onScroll(); window.addEventListener("scroll", onScroll, { passive: true }); return () => window.removeEventListener("scroll", onScroll); }, []);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const ids = ["top", ...nav.map((n) => n.href.slice(1))];
+    const nodes = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver((entries) => { const visible = entries.filter((entry) => entry.isIntersecting).sort((a,b) => b.intersectionRatio-a.intersectionRatio)[0]; if (visible) setActive(visible.target.id); }, { rootMargin: "-38% 0px -48% 0px", threshold: [0.05,0.2,0.45,0.7] });
+    nodes.forEach((node) => io.observe(node)); return () => io.disconnect();
   }, []);
-
-  useEffect(() => {
-    const ids = nav.map((n) => n.href.slice(1));
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    ids.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
-  }, []);
-
-  return (
-    <div className={`nav-shell${scrolled ? " is-scrolled" : ""}`} data-swarm data-swarm-phase="nav">
-      <LiquidGlassPanel
-        as="nav"
-        className="nav"
-        contentClassName="nav-inner"
-        borderRadius={18}
-        tintOpacity={0.16}
-        blurRadius={7}
-        edgeIntensity={0.014}
-        rimIntensity={0.06}
-      >
-        <a className="nav-brand" href="#top" aria-label={`${profile.name} — home`}>
-          <LogoMark size={26} />
-          <Wordmark showDescriptor={false} />
-        </a>
-
-        <ul className="nav-links mono">
-          {nav.map((n) => (
-            <li key={n.href}>
-              <a
-                href={n.href}
-                className={active === n.href.slice(1) ? "is-active" : ""}
-                aria-current={active === n.href.slice(1) ? "true" : undefined}
-              >
-                {n.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-
-        <button
-          type="button"
-          className="nav-current-section mono"
-          aria-expanded={sectionsOpen}
-          aria-label={`Choose a section. Current section: ${activeItem?.label ?? "Top"}`}
-          onClick={() => setSectionsOpen((value) => !value)}
-        >
-          <span className="nav-current-dot" aria-hidden="true" />
-          <span>{activeItem?.label ?? "Explore"}</span>
-          <span className={`nav-current-chevron${sectionsOpen ? " is-open" : ""}`} aria-hidden="true">⌄</span>
-        </button>
-        <div className="nav-actions">
-          <ThemeSwitcher theme={theme} onThemeChange={onThemeChange} />
-          <button
-            type="button"
-            className="btn btn-agents"
-            onClick={() => replayCursorSwarm()}
-            title="Watch the agents build this page"
-          >
-            <span className="btn-agents-dot" aria-hidden="true" />
-            <span className="btn-agents-label">Let the agents build</span>
-          </button>
-          <button
-            type="button"
-            className="nav-burger"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span />
-            <span />
-          </button>
-        </div>
-      </LiquidGlassPanel>
-
-      {sectionsOpen ? (
-        <div className="section-picker" role="menu" aria-label="Portfolio sections">
-          {nav.map((n, i) => (
-            <a
-              key={n.href}
-              href={n.href}
-              role="menuitem"
-              className={active === n.href.slice(1) ? "is-active" : ""}
-              onClick={() => setSectionsOpen(false)}
-            >
-              <span className="mono">0{i + 1}</span>
-              {n.label}
-              {active === n.href.slice(1) ? <span aria-hidden="true">●</span> : null}
-            </a>
-          ))}
-        </div>
-      ) : null}
-
-      {open ? (
-        <div className="nav-drawer">
-          {nav.map((n) => (
-            <a key={n.href} href={n.href} onClick={() => setOpen(false)}>
-              {n.label}
-            </a>
-          ))}
-        </div>
-      ) : null}
+  return <div className={"nav-shell nav-shell--pill" + (scrolled ? " is-scrolled" : "")} data-swarm data-swarm-phase="nav">
+    <div className="nav-pill-layout">
+      <PillNav logo={<LogoMark size={27} />} logoAlt={profile.name + " — home"} logoHref="#top" items={nav.map((item) => ({ label: item.label, href: item.href }))} activeHref={active ? "#" + active : undefined} theme="dark" layout="split" itemStyle="pill" hoverEffect="fill" indicator="dot" surface="glass" size="md" highlightColor="#D7FF2E" collapse="auto" ariaLabel="Portfolio sections" className="portfolio-pill-nav" />
+      <div className="nav-actions nav-pill-actions"><ThemeSwitcher theme={theme} onThemeChange={onThemeChange} /><button type="button" className="btn btn-agents" onClick={() => replayCursorSwarm()} title="Watch the agents speedrun this page"><span className="btn-agents-dot" aria-hidden="true" /><span className="btn-agents-label">Run the swarm</span></button></div>
     </div>
-  );
+  </div>;
 }
-
 /* ── marquee ────────────────────────────────────────────────────────────── */
 
 function MarqueeBand() {
@@ -940,16 +832,16 @@ function AgentStudio() {
         <div>
           <span className="section-index mono">06 / AGENT STUDIO</span>
           <h2 className="agent-studio-title">A SMALL TEAM.<br /><span>ONE BIG BUILD.</span></h2>
-          <p className="agent-studio-copy">The crew snapshots the real page, then rebuilds it in front of you: measured boxes, live typing, media layers and layout lines. It runs at 3.25×. After the quality pass, all eight agents stay nearby and follow your pointer.</p>
+          <p className="agent-studio-copy">The crew reconstructs the live portfolio in a ~20-second speedrun: measured boxes, typed text, media, component styling and layout details. The screen follows their work automatically, then the eight agents stay nearby and follow your pointer.</p>
         </div>
         <div className="agent-console">
-          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS · 3.25×</div>
+          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS · 4× SPEEDRUN</div>
           <div className="agent-console-status mono">{statusLabel}</div>
           <div className="agent-console-actions">
             <button type="button" className="btn solid" onClick={runAgents}>Build the portfolio <span aria-hidden="true">↗</span></button>
             <button type="button" className="btn ghost" onClick={stopAgents}>{status === "building" ? "Pause build" : "Dismiss agents"}</button>
           </div>
-          <span className="agent-console-hint mono">THE CREW STAYS WITH YOU AFTER QA · DISMISS TO CLEAR</span>
+          <span className="agent-console-hint mono">AUTO-SCROLL FOLLOWS THE BUILD · CREW STAYS AFTER QA</span>
         </div>
       </div>
 
@@ -957,7 +849,7 @@ function AgentStudio() {
         <div className="build-timeline-heading">
           <div>
             <span className="mono">LIVE BUILD TRACKER</span>
-            <h3>From blank canvas to finished page.</h3>
+            <h3>The real page, rebuilt at speed.</h3>
           </div>
           <strong className="build-total mono">{overallProgress}%</strong>
         </div>
@@ -1079,35 +971,17 @@ export default function Home() {
       </a>
 
       <Nav theme={theme} onThemeChange={setTheme} />
-      <div data-swarm data-swarm-phase="hero">
-        <Hero />
-      </div>
+      <AnimatedContent trigger="mount" distance={28} duration={0.75} blur={4}><div data-swarm data-swarm-phase="hero"><Hero /></div></AnimatedContent>
 
       <main>
-        <div data-swarm data-swarm-phase="about">
-          <About />
-        </div>
-        <div data-swarm data-swarm-phase="work">
-          <Work />
-        </div>
-        <div data-swarm data-swarm-phase="interests">
-          <Interests />
-        </div>
-        <div data-swarm data-swarm-phase="mun">
-          <Mun />
-        </div>
-        <div data-swarm data-swarm-phase="wishlist">
-          <Wishlist />
-        </div>
-        <div data-swarm data-swarm-phase="wishlist">
-          <AgentStudio />
-        </div>
-        <div data-swarm data-swarm-phase="wishlist">
-          <BuildersLog />
-        </div>
-        <div data-swarm data-swarm-phase="contact">
-          <Contact />
-        </div>
+        <AnimatedContent distance={54} duration={0.78} stagger={0.035}><div data-swarm data-swarm-phase="about"><About /></div></AnimatedContent>
+        <AnimatedContent distance={54} duration={0.78} stagger={0.035}><div data-swarm data-swarm-phase="work"><Work /></div></AnimatedContent>
+        <AnimatedContent distance={54} duration={0.78} stagger={0.035}><div data-swarm data-swarm-phase="interests"><Interests /></div></AnimatedContent>
+        <AnimatedContent distance={54} duration={0.78} stagger={0.035}><div data-swarm data-swarm-phase="mun"><Mun /></div></AnimatedContent>
+        <AnimatedContent distance={54} duration={0.78}><div data-swarm data-swarm-phase="wishlist"><Wishlist /></div></AnimatedContent>
+        <AnimatedContent distance={54} duration={0.78}><div data-swarm data-swarm-phase="wishlist"><AgentStudio /></div></AnimatedContent>
+        <AnimatedContent distance={54} duration={0.78}><div data-swarm data-swarm-phase="wishlist"><BuildersLog /></div></AnimatedContent>
+        <AnimatedContent distance={54} duration={0.78}><div data-swarm data-swarm-phase="contact"><Contact /></div></AnimatedContent>
       </main>
 
       <div data-swarm data-swarm-phase="footer">
