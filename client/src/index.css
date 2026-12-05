@@ -2475,3 +2475,151 @@ section.block {
   .hero-ctas { gap: 7px; }
   .swarm-control { font-size: 8px; padding-inline: 9px; }
 }
+
+
+/* ── agent studio + always-visible liquid glass ─────────────────────────── */
+.lg-panel:not([data-glass="webgl"]) {
+  background: rgba(18, 19, 20, 0.74);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  border: 1px solid rgba(244, 240, 232, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 22px 70px rgba(0,0,0,.34);
+}
+.agent-studio-panel {
+  width: min(1240px, calc(100% - 2 * var(--gutter, 5vw)));
+  margin: clamp(72px, 10vw, 144px) auto;
+  overflow: hidden;
+  border-radius: 28px;
+}
+.agent-studio-inner { padding: clamp(22px, 4.5vw, 58px); }
+.agent-studio-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(270px, .8fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: end;
+}
+.agent-studio-title {
+  margin: 20px 0 16px;
+  color: var(--ivory);
+  font-family: "Anybody", sans-serif;
+  font-size: clamp(38px, 6.4vw, 82px);
+  line-height: .9;
+  letter-spacing: -.075em;
+  font-weight: 900;
+}
+.agent-studio-title span { color: var(--lime); }
+.agent-studio-copy {
+  max-width: 560px;
+  color: var(--ivory-dim);
+  font-size: clamp(14px, 1.3vw, 17px);
+  line-height: 1.75;
+}
+.agent-console {
+  padding: 20px;
+  border: 1px solid rgba(244,240,232,.16);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.agent-console-top, .agent-console-hint, .agent-studio-foot {
+  color: rgba(244,240,232,.5);
+  font-size: 9px;
+  letter-spacing: .13em;
+}
+.agent-live-dot, .agent-card-signal {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: rgba(244,240,232,.35);
+  vertical-align: middle;
+}
+.agent-live-dot.is-live { background: var(--lime); box-shadow: 0 0 12px var(--lime); }
+.agent-console-status {
+  margin: 22px 0 16px;
+  color: var(--ivory);
+  font-size: 11px;
+  letter-spacing: .1em;
+}
+.agent-console-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.agent-console-actions .btn { height: 40px; font-size: 10px; }
+.agent-console-hint { display: block; font-size: 8px; }
+.agent-roster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: clamp(34px, 5vw, 58px);
+}
+.agent-card {
+  position: relative;
+  min-height: 170px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(244,240,232,.12);
+  border-radius: 16px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--agent-color) 11%, rgba(255,255,255,.035)), rgba(255,255,255,.018));
+  transition: transform .35s cubic-bezier(.16,1,.3,1), border-color .35s ease, background .35s ease;
+}
+.agent-card:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--agent-color) 58%, transparent); }
+.agent-card-top { display: flex; justify-content: space-between; align-items: center; }
+.agent-card-index { color: rgba(244,240,232,.42); font-size: 9px; }
+.agent-card-signal { width: 6px; height: 6px; margin: 0; background: var(--agent-color); box-shadow: 0 0 12px var(--agent-color); }
+.agent-card-glyph { position: relative; width: 34px; height: 34px; margin: 18px 0 12px; }
+.agent-card-glyph span { position: absolute; inset: 3px 8px 3px 3px; border: 1.5px solid var(--agent-color); border-radius: 8px 8px 8px 2px; transform: rotate(-12deg); }
+.agent-card-glyph i { position: absolute; width: 8px; height: 8px; right: 1px; bottom: 1px; border-radius: 50%; background: var(--agent-color); box-shadow: 0 0 14px var(--agent-color); }
+.agent-card h3 { margin: 0 0 6px; color: var(--ivory); font-size: 15px; font-weight: 700; }
+.agent-card p { margin: 0; color: rgba(244,240,232,.46); font-size: 8px; letter-spacing: .1em; line-height: 1.5; }
+.agent-studio-foot { display: flex; justify-content: space-between; gap: 14px; margin-top: 22px; font-size: 8px; }
+.agent-studio-panel .section-index { color: var(--lime); }
+.agent-studio-panel .agent-studio-inner { position: relative; z-index: 1; }
+.agent-studio-panel .lg-host-slot { border-radius: inherit; }
+.agent-studio-panel .lg-host, .agent-studio-panel .lg-canvas { border-radius: inherit; }
+@media (max-width: 800px) {
+  .agent-studio-top { grid-template-columns: 1fr; }
+  .agent-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .agent-studio-panel { width: calc(100% - 24px); border-radius: 20px; }
+  .agent-studio-inner { padding: 22px 16px; }
+  .agent-roster { gap: 8px; }
+  .agent-card { min-height: 148px; padding: 12px; }
+  .agent-studio-foot { flex-direction: column; }
+}
+
+/* Cursor agents: sharper silhouettes, quieter labels, consistent layering. */
+.swarm-cursor { align-items: flex-start; filter: drop-shadow(0 5px 12px rgba(0,0,0,.45)); }
+.swarm-cursor svg { width: 30px; height: 30px; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--agent) 50%, transparent)); }
+.swarm-glow { left: -8px; top: -8px; width: 42px; height: 42px; opacity: .28; filter: blur(13px); }
+.swarm-pill {
+  position: relative;
+  margin: 18px 0 0 2px;
+  padding: 5px 9px 5px 17px;
+  border: 1px solid color-mix(in srgb, var(--agent) 52%, rgba(255,255,255,.2));
+  border-radius: 6px 10px 10px 10px;
+  background: rgba(12,12,11,.86);
+  color: #f4f0e8;
+  font-size: 8px;
+  letter-spacing: .1em;
+  box-shadow: 0 5px 18px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter: blur(10px);
+}
+.swarm-pill::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--agent);
+  transform: translateY(-50%);
+  box-shadow: 0 0 8px var(--agent);
+}
+.swarm-box { border: 1px solid var(--agent); border-radius: 8px; background: color-mix(in srgb, var(--agent) 3%, transparent); box-shadow: 0 0 0 1px rgba(0,0,0,.22), 0 0 24px color-mix(in srgb, var(--agent) 15%, transparent); }
+.swarm-box .h { width: 7px; height: 7px; border: 0; border-radius: 2px; box-shadow: 0 0 10px var(--agent); }
+.swarm-badge { padding: 4px 7px; border-radius: 5px; color: #0c0c0b; font-size: 8px; letter-spacing: .08em; box-shadow: 0 3px 12px rgba(0,0,0,.25); }
+@media (prefers-reduced-motion: reduce) {
+  .agent-card { transition: none; }
+  .agent-card:hover { transform: none; }
+}
