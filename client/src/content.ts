@@ -25,7 +25,7 @@ export const profile = {
   portraitAlt:
     "Niranjan, a 9th-grade student developer, photographed in a light shirt against a plain background.",
   tagline:
-    "I'm Niranjan, a 9th-grade student who loves coding, space, robotics, public speaking, and turning random ideas into real projects.",
+    "I read, explore, experiment, and build. I do not have one lane — I like discovering what happens when I try something new.",
 };
 
 /** The two hero lines. Line 1 renders filled, line 2 outlined. */
@@ -78,7 +78,7 @@ export const projects: Project[] = [
     slug: "clara",
     title: "CLARA",
     subtitle: "Cleaning Kit Website",
-    year: "2026",
+    year: "2025",
     blurb:
       "A product-focused website for a cleaning kit — built around a clean, fresh visual identity and a calm, easy-to-read product story.",
     detail: [
@@ -102,7 +102,7 @@ export const projects: Project[] = [
     slug: "chin-ai",
     title: "CHIN AI",
     subtitle: "School AI Assistant · also known as Chin Yantra",
-    year: "2026",
+    year: "OCT 2026",
     blurb:
       "An AI learning companion built for my school — conversational help across subjects, with a friendly robot identity instead of a blank chat box.",
     detail: [
@@ -127,7 +127,7 @@ export const projects: Project[] = [
     slug: "morni",
     title: "MORNI",
     subtitle: "Morning Routine × Robotics",
-    year: "2025",
+    year: "LATE NOV 2026",
     blurb:
       "A morning-routine project that pairs a web dashboard with a physical device — reminders, timers and a small LCD that sits on your desk.",
     detail: [
@@ -237,6 +237,12 @@ export const mun = {
     },
   ],
   skills: ["RESEARCH", "NEGOTIATION", "DIPLOMACY", "CRITICAL THINKING", "CONFIDENCE"],
+  otherHighlights: [
+    { label: "NATIONAL LEVEL", title: "Stogofest", note: "Participated at the national-level Stogofest.", accent: "#79D8E8" },
+    { label: "DISTRICT LEVEL", title: "Karate — Gold", note: "Won a gold medal at a district-level karate tournament.", accent: "#D7FF2E" },
+    { label: "RECOGNITION", title: "CSIR-NIIST", note: "Received appreciation from Dr. C. Anandharamakrishnan.", accent: "#D97757" },
+    { label: "SCIENCE EXHIBITION", title: "SNIT · Pathanamthitta", note: "Was part of the science exhibition team presenting MORNI.", accent: "#B98CFF" },
+  ],
 };
 
 export const wishlist = {
@@ -250,46 +256,43 @@ export type TimelineItem = { year: string; title: string; detail: string };
 
 export const timeline: TimelineItem[] = [
   {
-    year: "NOW",
-    title: "9th grade, building anyway",
-    detail:
-      "School in the day, projects after. Currently going deeper into React, 3D on the web, and AI.",
+    year: "LATE NOV 2026",
+    title: "MORNI",
+    detail: "A morning-routine robotics project presented at the Sree Narayana Institute of Technology science exhibition.",
   },
   {
-    year: "2026",
-    title: "CLARA & Chin AI",
-    detail:
-      "Built a product website for a cleaning kit, and an AI learning companion for my school.",
+    year: "OCT 2026",
+    title: "CHIN AI",
+    detail: "An AI learning companion concept built for my school, also known as Chin Yantra.",
   },
   {
     year: "2025",
-    title: "MORNI & Morning Kit",
-    detail:
-      "First real hardware project — an ESP8266 morning-routine device with a web dashboard.",
+    title: "CLARA",
+    detail: "A cleaning-kit website project that gave me room to experiment with product presentation and visual design.",
   },
   {
-    year: "EARLIER",
-    title: "First lines of code",
-    detail: "Started with Python, then moved to the web because I could see the result.",
+    year: "ONGOING",
+    title: "Curiosity, without a fixed lane",
+    detail: "Reading, exploring AI and robotics, practising public speaking, and learning by building.",
   },
 ];
 
 export const about = {
-  heading: "A LITTLE CURIOUS. A LOT AMBITIOUS.",
+  heading: "A JACK OF MANY TRADES. ALWAYS BUILDING.",
   kicker: "ABOUT",
   paragraphs: [
-    "I'm Niranjan, a 9th-grade student. Most of what I know came from picking a small idea, getting it working, and then finding out why it broke.",
-    "I build for the web, I wire up robots, and I read about space more than is probably healthy. I also speak — MUN, debates, anything where you have to stand up and make a case.",
-    "I'm not trying to sound like a company. I'm a student who likes making things, and this is the collection so far.",
+    "I'm Niranjan — a curious student, reader, and hands-on builder. I like doing a lot of different things, and I usually learn by jumping in, trying something, and figuring it out as I go.",
+    "One day that might mean coding an AI idea, another day wiring up a robot, reading about space, preparing for MUN, or exploring something completely different. I do not have my future mapped out yet, and I am okay with that.",
+    "You could call me a jack of all trades. I would rather stay curious, keep experimenting, and make things than wait until I have the perfect plan.",
   ],
   labels: [
-    "STUDENT",
-    "DEVELOPER",
+    "CURIOUS",
+    "READER",
+    "BUILDER",
+    "AI",
     "ROBOTICS",
     "SPACE",
-    "PUBLIC SPEAKING",
     "MUN",
-    "AI",
     "EXPERIMENTS",
   ],
 };
@@ -305,5 +308,6 @@ export const nav = [
   { label: "About", href: "#about" },
   { label: "Interests", href: "#interests" },
   { label: "MUN", href: "#mun" },
+  { label: "Builder's Log", href: "#builders-log" },
   { label: "Contact", href: "#contact" },
 ];
