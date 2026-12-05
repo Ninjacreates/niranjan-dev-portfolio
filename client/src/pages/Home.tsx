@@ -686,7 +686,7 @@ function BuildersLog() {
           </div>
         </div>
         <div className="claude-skill-card reveal">
-          <div><span className="mono">CURRENT EXPERIMENT / OPEN IDEA</span><h3>A CLAUDE SKILL THAT ACTUALLY HELPS BUILDERS.</h3><p>I'm exploring an idea for a practical developer skill to publish on GitHub. The right problem is still taking shape — this is a direction, not a finished tool.</p></div>
+          <div><span className="mono">CURRENT EXPERIMENT / OPEN IDEA</span><h3>A CLAUDE SKILL THAT ACTUALLY HELPS BUILDERS.</h3><p>One possible direction: a repo-aware setup and debugging skill that reads a project's docs and scripts, explains how to run it, spots likely setup or build blockers, and proposes small fixes before touching files. I'm still exploring the idea — this is a direction, not a finished tool.</p></div>
           <span className="claude-skill-mark mono">IDEA<br />→ RESEARCH<br />→ BUILD</span>
         </div>
       </div>
