@@ -930,6 +930,9 @@ export default function Home() {
           <Wishlist />
         </div>
         <div data-swarm data-swarm-phase="wishlist">
+          <AgentStudio />
+        </div>
+        <div data-swarm data-swarm-phase="wishlist">
           <BuildersLog />
         </div>
         <div data-swarm data-swarm-phase="contact">
