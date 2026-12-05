@@ -4,6 +4,8 @@ import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import PillNav from "@/components/react-bits/PillNav";
 import ScrollExpand from "@/components/react-bits/ScrollExpand";
 import Strands from "@/components/react-bits/Strands";
+import RippleGrid from "@/components/react-bits/RippleGrid";
+import ParticleText from "@/components/react-bits/ParticleText";
 import { LiquidGlassPanel } from "@/components/ui/LiquidGlassPanel";
 import { PROJECT_ART } from "@/components/projects/ProjectArt";
 import { INTEREST_ART } from "@/components/interests/InterestArt";
@@ -145,7 +147,7 @@ function useReveal<T extends HTMLElement>() {
 
 /* ── nav ────────────────────────────────────────────────────────────────── */
 
-function Nav({ theme, onThemeChange }: { theme: ThemeId; onThemeChange: (nextTheme: ThemeId) => void }) {
+function Nav({ theme, onThemeChange, onNexusOpen }: { theme: ThemeId; onThemeChange: (nextTheme: ThemeId) => void; onNexusOpen: () => void }) {
   const [active, setActive] = useState("top");
 
   useEffect(() => {
@@ -193,11 +195,7 @@ function Nav({ theme, onThemeChange }: { theme: ThemeId; onThemeChange: (nextThe
           className="portfolio-pill-nav"
         />
         <ThemeSwitcher theme={theme} onThemeChange={onThemeChange} />
-        <button type="button" className="nav-agent-button" onClick={() => replayCursorSwarm()} aria-label="Run the cursor agents and rebuild the portfolio">
-          <span className="nav-agent-pulse" aria-hidden="true" />
-          <span>RUN AGENTS</span>
-          <span className="nav-agent-arrow" aria-hidden="true">↗</span>
-        </button>
+        <button type="button" className="nav-nexus-button" onClick={onNexusOpen} aria-label="Open Nexus reality glitch experience"><span className="nav-nexus-mark" aria-hidden="true">✳</span><span>NEXUS</span><span className="nav-nexus-arrow" aria-hidden="true">↗</span></button>
       </div>
     </div>
   );
@@ -965,6 +963,27 @@ function AgentStudio() {
   );
 }
 
+
+/* ── NEXUS / reality glitch playground ─────────────────────────────────── */
+function NexusExperience({open,onClose}:{open:boolean;onClose:()=>void}){
+ const closeRef=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{if(!open)return;const previous=document.body.style.overflow;document.body.style.overflow="hidden";closeRef.current?.focus();const key=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};document.addEventListener("keydown",key);return()=>{document.body.style.overflow=previous;document.removeEventListener("keydown",key);};},[open,onClose]);
+ if(!open)return null;
+ return <div className="nexus-overlay" role="dialog" aria-modal="true" aria-labelledby="nexus-title">
+  <RippleGrid className="nexus-ripple" color="rgba(244,240,232,.24)" cellSize={52} rippleStrength={1.15} rippleSpeed={205} autoRipple="center" rippleInterval={3.4}/>
+  <div className="nexus-vignette" aria-hidden="true"/>
+  <div className="nexus-shell">
+   <div className="nexus-topline mono"><span><i/> N-ORBIT / EXPERIMENT 002</span><span>REALITY GLITCH MODE · INTERACTIVE</span><button ref={closeRef} type="button" className="nexus-close" onClick={onClose} aria-label="Close Nexus experience">ESC <b>×</b></button></div>
+   <div className="nexus-center"><span className="nexus-kicker mono">A LITTLE DISTORTION NEVER HURT AN IDEA</span><h1 id="nexus-title" className="nexus-title">REALITY<br/><span>IS FLEXIBLE.</span></h1>
+    <ParticleText text="BREAK THE GRID" color="#F4F0E8" highlightColor="#D7FF2E" fontSize="clamp(2.7rem, 9vw, 7.8rem)" particleSize={2.2} density={5} scatter={190} gatherDuration={1700} pointerRepel={42} repelRadius={145} clickBurst/>
+    <p className="nexus-instruction mono"><span>MOVE</span> TO BEND THE GRID <i/> <span>CLICK</span> TO SEND A RIPPLE <i/> <span>CLICK THE WORDS</span> TO SCATTER THEM</p>
+    <div className="nexus-actions"><button type="button" className="nexus-action-primary" onClick={()=>{window.location.hash="work";onClose();}}>SEE WHAT I BUILD <span>↗</span></button><button type="button" className="nexus-action-quiet" onClick={onClose}>BACK TO THE PORTFOLIO <span>ESC</span></button></div>
+   </div>
+   <div className="nexus-bottomline mono"><span>POINTER FIELD / ACTIVE</span><span>NO SIMULATION OF AI · JUST REAL INTERACTION</span><span>01 — 01</span></div>
+  </div>
+ </div>;
+}
+
 /* ── footer ─────────────────────────────────────────────────────────────── */
 
 function Footer() {
@@ -1001,6 +1020,7 @@ function Footer() {
 
 export default function Home() {
   const [introDone, setIntroDone] = useState(false);
+  const [nexusOpen, setNexusOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeId>(() => {
     if (typeof window === "undefined") return "liquid-glass";
     try {
@@ -1045,7 +1065,8 @@ export default function Home() {
         Skip to work
       </a>
 
-      <Nav theme={theme} onThemeChange={setTheme} />
+      <Nav theme={theme} onThemeChange={setTheme} onNexusOpen={() => setNexusOpen(true)} />
+      <NexusExperience open={nexusOpen} onClose={() => setNexusOpen(false)} />
       <div data-swarm data-swarm-phase="hero">
         <Hero />
       </div>
