@@ -3455,3 +3455,28 @@ section.block {
   .pill-nav__item, .pill-nav__row, .pill-nav__burger i { transition: none; }
   .track, .band.alt .track { animation: none; }
 }
+.pill-nav__dot {
+  position: absolute;
+  z-index: 2;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--pn-highlight);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--pn-highlight) 60%, transparent);
+  pointer-events: none;
+  transition: left .42s cubic-bezier(.22,1,.36,1);
+}
+.pill-nav[data-surface="none"] .pill-nav__bar,
+.pill-nav[data-surface="none"] .pill-nav__logo {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.pill-nav[data-hover="none"] .pill-nav__item::before { display: none; }
+.pill-nav__logo-link svg { transition: transform .85s cubic-bezier(.65,0,.25,1); }
+@media (prefers-reduced-motion: reduce) {
+  .pill-nav__dot { transition: none; }
+}
