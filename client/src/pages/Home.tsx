@@ -2,8 +2,6 @@ import { useEffect, useRef, useState, lazy, Suspense, useCallback } from "react"
 import { LogoMark, Wordmark } from "@/components/branding/Logo";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import PillNav from "@/components/react-bits/PillNav";
-import AnimatedContent from "@/components/react-bits/AnimatedContent";
-import PillNav from "@/components/react-bits/PillNav";
 import { LiquidGlassPanel } from "@/components/ui/LiquidGlassPanel";
 import { PROJECT_ART } from "@/components/projects/ProjectArt";
 import { INTEREST_ART } from "@/components/interests/InterestArt";
@@ -885,10 +883,10 @@ function AgentStudio() {
         <div>
           <span className="section-index mono">06 / AGENT STUDIO</span>
           <h2 className="agent-studio-title">A SMALL TEAM.<br /><span>ONE BIG BUILD.</span></h2>
-          <p className="agent-studio-copy">The crew snapshots the real page, then rebuilds it in front of you: measured boxes, live typing, media layers and layout lines. It runs at 3.25×. After the quality pass, all eight agents stay nearby and follow your pointer.</p>
+          <p className="agent-studio-copy">The crew snapshots the real page — its actual text, typography, colors, cards and media — then rebuilds it with measured boxes, live typing and layout lines. It targets a ~20-second speedrun, automatically scrolling with the active row. After the quality pass, all eight agents stay nearby and follow your pointer.</p>
         </div>
         <div className="agent-console">
-          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS · 3.25×</div>
+          <div className="agent-console-top mono"><span className={`agent-live-dot ${status === "building" ? "is-live" : ""}`} /> LIVE CONTROL / 08 UNITS · 16×</div>
           <div className="agent-console-status mono">{statusLabel}</div>
           <div className="agent-console-actions">
             <button type="button" className="btn solid" onClick={runAgents}>Build the portfolio <span aria-hidden="true">↗</span></button>
