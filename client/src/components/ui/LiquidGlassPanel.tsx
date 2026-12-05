@@ -73,7 +73,7 @@ export function LiquidGlassPanel({
 
   return (
     <Tag
-      className={`lg-panel ${mode === "css" ? "lg-panel--css" : ""} ${className}`}
+      className={`lg-panel ${mode !== "webgl" ? "lg-panel--css" : ""} ${className}`}
       data-glass={mode}
     >
       <div ref={hostRef} className="lg-host-slot" />
