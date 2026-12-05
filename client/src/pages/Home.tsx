@@ -268,6 +268,11 @@ function About() {
               height={1125}
               loading="lazy"
               decoding="async"
+              onError={(event) => {
+                // The portrait asset is optional; keep the designed frame clean
+                // instead of showing a broken-image icon when no photo is supplied.
+                event.currentTarget.style.display = "none";
+              }}
             />
             <span className="portrait-tint" aria-hidden="true" />
             <span className="portrait-grid" aria-hidden="true" />
@@ -647,12 +652,14 @@ function Contact() {
       <div className="contact-row reveal" data-delay="160">
         <div className="contact-left">
           <p className="contact-note">{contact.note}</p>
-          <a className="btn solid contact-mail" href={`mailto:${profile.email}`}>
-            {profile.email}
-            <span className="btn-arrow" aria-hidden="true">
-              →
-            </span>
-          </a>
+          {profile.email ? (
+            <a className="btn solid contact-mail" href={`mailto:${profile.email}`}>
+              {profile.email}
+              <span className="btn-arrow" aria-hidden="true">
+                →
+              </span>
+            </a>
+          ) : null}
         </div>
         <div className="contact-links">
           {profile.links.map((l) => (
