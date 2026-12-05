@@ -103,7 +103,6 @@ export class CursorSwarm {
     this.mouse.x = e.clientX;
     this.mouse.y = e.clientY;
   };
-  private onResize = () => this.measure();
   private onVisibility = () => {
     if (document.hidden) this.pause();
     else if (this.mode !== "idle") this.resume();
@@ -138,7 +137,6 @@ export class CursorSwarm {
     this.measure();
 
     window.addEventListener("pointermove", this.onMove, { passive: true });
-    window.addEventListener("resize", this.onResize, { passive: true });
     document.addEventListener("visibilitychange", this.onVisibility);
 
     this.mode = "building";
@@ -155,7 +153,6 @@ export class CursorSwarm {
     this.raf = 0;
 
     window.removeEventListener("pointermove", this.onMove);
-    window.removeEventListener("resize", this.onResize);
     document.removeEventListener("visibilitychange", this.onVisibility);
 
     for (const c of this.cursors) {
