@@ -836,7 +836,7 @@ function AgentStudio() {
 
   const activeStep = BUILD_STEPS.findIndex((step) => step.key === buildInfo.stage);
   const overallProgress = buildInfo.total > 0
-    ? Math.round((buildInfo.completed / buildInfo.total) * 100)
+    ? buildInfo.progress
     : buildInfo.progress;
 
   return (
