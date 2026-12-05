@@ -30,14 +30,14 @@ export type Agent = {
 };
 
 export const AGENTS: Agent[] = [
-  { name: "Agent_01", color: "#D97757", k: 5.2, damp: 0.86, radius: 0, angle: 0 },
+  { name: "Core", color: "#D97757", k: 5.2, damp: 0.86, radius: 0, angle: 0 },
   { name: "Layout", color: "#D7FF2E", k: 4.4, damp: 0.88, radius: 46, angle: 0.4 },
-  { name: "UI_Bot", color: "#527BFF", k: 3.8, damp: 0.9, radius: 62, angle: 1.5 },
+  { name: "Interface", color: "#527BFF", k: 3.8, damp: 0.9, radius: 62, angle: 1.5 },
   { name: "Pixel", color: "#79D8E8", k: 4.8, damp: 0.87, radius: 40, angle: 2.6 },
   { name: "Motion", color: "#F4F0E8", k: 3.4, damp: 0.91, radius: 74, angle: 3.6 },
   { name: "Builder", color: "#FF9E6B", k: 4.1, damp: 0.89, radius: 54, angle: 4.6 },
-  { name: "Agent_07", color: "#B98CFF", k: 3.1, damp: 0.92, radius: 84, angle: 5.4 },
-  { name: "Agent_08", color: "#7CE38B", k: 4.6, damp: 0.88, radius: 34, angle: 6.1 },
+  { name: "Systems", color: "#B98CFF", k: 3.1, damp: 0.92, radius: 84, angle: 5.4 },
+  { name: "QA", color: "#7CE38B", k: 4.6, damp: 0.88, radius: 34, angle: 6.1 },
 ];
 
 /** The build timeline, in ms. Phases overlap — agents work simultaneously. */
@@ -441,7 +441,10 @@ let instance: CursorSwarm | null = null;
 
 export function triggerCursorSwarm() {
   if (!instance) instance = new CursorSwarm();
-  instance.start();
+  // A completed flock remains active; the primary button should replay it,
+  // not silently do nothing on the second click.
+  if (isSwarmRunning()) instance.replay();
+  else instance.start();
 }
 
 export function stopCursorSwarm() {
