@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type ElementType,
   type ReactNode,
+  type MouseEvent,
 } from "react";
 
 export type PillNavItem = {
@@ -23,7 +24,7 @@ type PillNavProps = {
   logoHref?: string;
   activeHref?: string;
   defaultActiveIndex?: number;
-  onItemClick?: (item: PillNavItem, index: number, event: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
+  onItemClick?: (item: PillNavItem, index: number, event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
   linkComponent?: ElementType;
   theme?: "dark" | "light";
   layout?: "split" | "joined";
@@ -54,7 +55,7 @@ export default function PillNav({
   activeHref,
   defaultActiveIndex = 0,
   onItemClick,
-  linkComponent: LinkComponent = "a",
+  linkComponent = "a",
   theme = "dark",
   layout = "split",
   itemStyle = "pill",
@@ -75,6 +76,7 @@ export default function PillNav({
   className = "",
   style,
 }: PillNavProps) {
+  const LinkComponent: any = linkComponent;
   const panelId = useId();
   const rootRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLSpanElement>(null);
@@ -101,6 +103,8 @@ export default function PillNav({
     "--pn-h": size === "sm" ? "40px" : size === "lg" ? "54px" : "48px",
     "--pn-x": size === "sm" ? "11px" : size === "lg" ? "19px" : "14px",
     "--pn-font": size === "sm" ? "11px" : size === "lg" ? "14px" : "12px",
+    "--pn-bounce": String(Math.max(0, Math.min(1, bounce))),
+    "--pn-stretch": String(Math.max(0, Math.min(1, stretch))),
   };
   if (theme === "light") {
     palette["--pn-surface"] = surface === "none" ? "transparent" : (barColor ?? "rgba(244,240,232,.88)");
@@ -176,7 +180,7 @@ export default function PillNav({
   const choose = (
     item: PillNavItem,
     index: number,
-    event: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>,
+    event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>,
   ) => {
     onItemClick?.(item, index, event);
     if (!controlled) setSelected(index);
@@ -197,7 +201,7 @@ export default function PillNav({
       className: compact ? "pill-nav__row" : "pill-nav__item",
       "aria-current": index === activeIndex ? "page" as const : undefined,
       "aria-label": item.ariaLabel,
-      onClick: (event: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => choose(item, index, event),
+      onClick: (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => choose(item, index, event),
     };
     const content = <>{item.icon}<span>{item.label}</span></>;
     if (!item.href) return <button type="button" {...common}>{content}</button>;
