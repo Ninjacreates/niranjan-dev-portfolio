@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { GlassContainer, glassSupported, type GlassOptions } from "@/lib/liquidGlass";
 
 type Props = GlassOptions & {
-  children: ReactNode;
+  children: ReactNode;\n  id?: string;
   className?: string;
   /** Extra class applied to the inner content layer. */
   contentClassName?: string;
