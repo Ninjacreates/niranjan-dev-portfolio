@@ -309,7 +309,8 @@ export const contact = {
 export const nav = [
   { label: "Work", href: "#work" },
   { label: "About", href: "#about" },
-  { label: "Interests", href: "#interests" },\n  { label: "Agent Studio", href: "#agents" },
+  { label: "Interests", href: "#interests" },
+  { label: "Agent Studio", href: "#agents" },
   { label: "MUN", href: "#mun" },
   { label: "Builder's Log", href: "#builders-log" },
   { label: "Contact", href: "#contact" },
