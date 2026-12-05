@@ -8,7 +8,6 @@ import {
   type ElementType,
   type ReactNode,
   type MouseEvent,
-  type MouseEvent,
 } from "react";
 
 export type PillNavItem = {
@@ -78,7 +77,6 @@ export default function PillNav({
   style,
 }: PillNavProps) {
   const LinkComponent: any = linkComponent;
-  const LinkComponent: any = linkComponent;
   const panelId = useId();
   const rootRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLSpanElement>(null);
@@ -105,8 +103,6 @@ export default function PillNav({
     "--pn-h": size === "sm" ? "40px" : size === "lg" ? "54px" : "48px",
     "--pn-x": size === "sm" ? "11px" : size === "lg" ? "19px" : "14px",
     "--pn-font": size === "sm" ? "11px" : size === "lg" ? "14px" : "12px",
-    "--pn-bounce": String(Math.max(0, Math.min(1, bounce))),
-    "--pn-stretch": String(Math.max(0, Math.min(1, stretch))),
     "--pn-bounce": String(Math.max(0, Math.min(1, bounce))),
     "--pn-stretch": String(Math.max(0, Math.min(1, stretch))),
   };
