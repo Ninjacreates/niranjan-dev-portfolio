@@ -195,6 +195,7 @@ function Nav({ theme, onThemeChange, onNexusOpen }: { theme: ThemeId; onThemeCha
           className="portfolio-pill-nav"
         />
         <ThemeSwitcher theme={theme} onThemeChange={onThemeChange} />
+        <button type="button" className="nav-run-agents-button" onClick={() => triggerCursorSwarm()} aria-label="Run the cursor agents"><span className="nav-run-agents-icon" aria-hidden="true">↗</span><span>RUN AGENTS</span></button>
         <button type="button" className="nav-nexus-button" onClick={onNexusOpen} aria-label="Open Nexus reality glitch experience"><span className="nav-nexus-mark" aria-hidden="true">✳</span><span>NEXUS</span><span className="nav-nexus-arrow" aria-hidden="true">↗</span></button>
       </div>
     </div>
@@ -967,19 +968,29 @@ function AgentStudio() {
 /* ── NEXUS / reality glitch playground ─────────────────────────────────── */
 function NexusExperience({open,onClose}:{open:boolean;onClose:()=>void}){
  const closeRef=useRef<HTMLButtonElement>(null);
+ const [overdrive,setOverdrive]=useState(false);
  useEffect(()=>{if(!open)return;const previous=document.body.style.overflow;document.body.style.overflow="hidden";closeRef.current?.focus();const key=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};document.addEventListener("keydown",key);return()=>{document.body.style.overflow=previous;document.removeEventListener("keydown",key);};},[open,onClose]);
+ useEffect(()=>{if(!open)setOverdrive(false);},[open]);
  if(!open)return null;
- return <div className="nexus-overlay" role="dialog" aria-modal="true" aria-labelledby="nexus-title">
-  <RippleGrid className="nexus-ripple" color="rgba(244,240,232,.24)" cellSize={52} rippleStrength={1.15} rippleSpeed={205} autoRipple="center" rippleInterval={3.4}/>
-  <div className="nexus-vignette" aria-hidden="true"/>
+ return <div className={`nexus-overlay${overdrive?" is-overdrive":""}`} role="dialog" aria-modal="true" aria-labelledby="nexus-title">
+  <RippleGrid className="nexus-ripple nexus-ripple-main" color="rgba(244,240,232,.32)" cellSize={42} rippleStrength={1.65} rippleSpeed={245} autoRipple="random" rippleInterval={1.65}/>
+  <RippleGrid className="nexus-ripple nexus-ripple-dots" color="rgba(215,255,46,.38)" cellSize={27} rippleStrength={1.15} rippleSpeed={185} autoRipple="center" rippleInterval={2.8} variant="dots"/>
+  <div className="nexus-grid-plane" aria-hidden="true"/><div className="nexus-scanline" aria-hidden="true"/><div className="nexus-vignette" aria-hidden="true"/>
   <div className="nexus-shell">
-   <div className="nexus-topline mono"><span><i/> N-ORBIT / EXPERIMENT 002</span><span>REALITY GLITCH MODE · INTERACTIVE</span><button ref={closeRef} type="button" className="nexus-close" onClick={onClose} aria-label="Close Nexus experience">ESC <b>×</b></button></div>
-   <div className="nexus-center"><span className="nexus-kicker mono">A LITTLE DISTORTION NEVER HURT AN IDEA</span><h1 id="nexus-title" className="nexus-title">REALITY<br/><span>IS FLEXIBLE.</span></h1>
-    <ParticleText text="BREAK THE GRID" color="#F4F0E8" highlightColor="#D7FF2E" fontSize="clamp(2.7rem, 9vw, 7.8rem)" particleSize={2.2} density={5} scatter={190} gatherDuration={1700} pointerRepel={42} repelRadius={145} clickBurst/>
-    <p className="nexus-instruction mono"><span>MOVE</span> TO BEND THE GRID <i/> <span>CLICK</span> TO SEND A RIPPLE <i/> <span>CLICK THE WORDS</span> TO SCATTER THEM</p>
-    <div className="nexus-actions"><button type="button" className="nexus-action-primary" onClick={()=>{window.location.hash="work";onClose();}}>SEE WHAT I BUILD <span>↗</span></button><button type="button" className="nexus-action-quiet" onClick={onClose}>BACK TO THE PORTFOLIO <span>ESC</span></button></div>
+   <div className="nexus-topline mono"><span><i/> N-ORBIT / EXPERIMENT 002</span><span className="nexus-top-status">FIELD STATUS: UNSTABLE <b>● LIVE</b></span><button ref={closeRef} type="button" className="nexus-close" onClick={onClose} aria-label="Close Nexus experience">ESC <b>×</b></button></div>
+   <div className="nexus-layout">
+    <aside className="nexus-rail nexus-rail-left mono"><span>COORDINATES / 00:42</span><b> X <i>+042.8</i></b><b> Y <i>−019.3</i></b><b> Z <i>∞</i></b><span className="nexus-rail-note">YOU ARE<br/>NOT AT<br/>THE CENTER.</span></aside>
+    <main className="nexus-center">
+     <span className="nexus-kicker mono"><i/> AN INTERACTIVE ANOMALY <i/></span>
+     <h1 id="nexus-title" className="nexus-title">THE GRID<br/><span>IS LYING.</span></h1>
+     <div className="nexus-subtitle mono">MOVE YOUR CURSOR. QUESTION THE GEOMETRY.</div>
+     <div className="nexus-particle-frame"><span className="nexus-frame-corner tl"/><span className="nexus-frame-corner tr"/><span className="nexus-frame-corner bl"/><span className="nexus-frame-corner br"/><ParticleText text="MOVE SOMETHING." color="#F4F0E8" highlightColor="#D7FF2E" fontSize="clamp(2.3rem, 7.8vw, 7rem)" particleSize={2.6} density={4} scatter={230} gatherDuration={1850} pointerRepel={58} repelRadius={175} clickBurst/></div>
+     <p className="nexus-instruction mono"><span>01 / MOVE</span> BEND SPACE <i/> <span>02 / CLICK</span> BREAK THE WAVE <i/> <span>03 / AGAIN</span> MAKE IT WORSE</p>
+     <div className="nexus-actions"><button type="button" className="nexus-action-primary" onClick={()=>setOverdrive(v=>!v)}>{overdrive?"STABILISE REALITY":"ENGAGE OVERDRIVE"} <span>{overdrive?"↺":"↯"}</span></button><button type="button" className="nexus-action-quiet" onClick={()=>{window.location.hash="work";onClose();}}>ESCAPE TO THE WORK <span>↗</span></button></div>
+    </main>
+    <aside className="nexus-rail nexus-rail-right mono"><span>LIVE READOUT</span><b>WARP <i> {overdrive?"MAX":"087%"}</i></b><b>NOISE <i>{overdrive?"99.9":"42.0"}</i></b><b>ORDER <i>{overdrive?"0.01":"UNDEFINED"}</i></b><div className="nexus-bars"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><span className="nexus-rail-note">CLICK ANYWHERE.<br/>THERE ARE NO<br/>STRAIGHT LINES.</span></aside>
    </div>
-   <div className="nexus-bottomline mono"><span>POINTER FIELD / ACTIVE</span><span>NO SIMULATION OF AI · JUST REAL INTERACTION</span><span>01 — 01</span></div>
+   <div className="nexus-bottomline mono"><span>POINTER FIELD / ACTIVE</span><span>NOT A MOCKUP. NOT A VIDEO. YOUR INPUT IS THE DISTORTION.</span><span>EXPERIMENT 002 — {overdrive?"OVERDRIVE":"NORMAL"}</span></div>
   </div>
  </div>;
 }
