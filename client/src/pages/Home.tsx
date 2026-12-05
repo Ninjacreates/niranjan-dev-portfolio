@@ -1,0 +1,768 @@
+import { useEffect, useRef, useState, lazy, Suspense, useCallback } from "react";
+import { LogoMark, Wordmark } from "@/components/branding/Logo";
+import { LiquidGlassPanel } from "@/components/ui/LiquidGlassPanel";
+import { PROJECT_ART } from "@/components/projects/ProjectArt";
+import { INTEREST_ART } from "@/components/interests/InterestArt";
+import { installSwarmControls, triggerCursorSwarm } from "@/components/swarm/swarmEngine";
+import {
+  profile,
+  hero,
+  marquee,
+  projects,
+  interests,
+  mun,
+  wishlist,
+  timeline,
+  about,
+  contact,
+  nav,
+  type Project,
+} from "@/content";
+
+const HeroScene = lazy(() => import("@/components/hero/HeroScene"));
+
+/* ── scroll reveal ──────────────────────────────────────────────────────── */
+
+function useReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const nodes = el.matches(".reveal")
+      ? [el]
+      : Array.from(el.querySelectorAll<HTMLElement>(".reveal"));
+    if (!nodes.length) return;
+    if (!("IntersectionObserver" in window)) {
+      nodes.forEach((n) => n.classList.add("in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const t = entry.target as HTMLElement;
+            const delay = Number(t.dataset.delay ?? 0);
+            window.setTimeout(() => t.classList.add("in"), delay);
+            io.unobserve(t);
+          }
+        }
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -6% 0px" },
+    );
+    nodes.forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
+
+/* ── nav ────────────────────────────────────────────────────────────────── */
+
+function Nav() {
+  const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState("");
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const ids = nav.map((n) => n.href.slice(1));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div className={`nav-shell${scrolled ? " is-scrolled" : ""}`} data-swarm data-swarm-phase="nav">
+      <LiquidGlassPanel
+        as="nav"
+        className="nav"
+        contentClassName="nav-inner"
+        borderRadius={18}
+        tintOpacity={0.16}
+        blurRadius={7}
+        edgeIntensity={0.014}
+        rimIntensity={0.06}
+      >
+        <a className="nav-brand" href="#top" aria-label={`${profile.name} — home`}>
+          <LogoMark size={26} />
+          <Wordmark showDescriptor={false} />
+        </a>
+
+        <ul className="nav-links mono">
+          {nav.map((n) => (
+            <li key={n.href}>
+              <a
+                href={n.href}
+                className={active === n.href.slice(1) ? "is-active" : ""}
+                aria-current={active === n.href.slice(1) ? "true" : undefined}
+              >
+                {n.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div className="nav-actions">
+          <button
+            type="button"
+            className="btn btn-agents"
+            onClick={() => triggerCursorSwarm()}
+            title="Watch the agents build this page"
+          >
+            <span className="btn-agents-dot" aria-hidden="true" />
+            <span className="btn-agents-label">Let the agents build</span>
+          </button>
+          <button
+            type="button"
+            className="nav-burger"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <span />
+            <span />
+          </button>
+        </div>
+      </LiquidGlassPanel>
+
+      {open ? (
+        <div className="nav-drawer">
+          {nav.map((n) => (
+            <a key={n.href} href={n.href} onClick={() => setOpen(false)}>
+              {n.label}
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ── marquee ────────────────────────────────────────────────────────────── */
+
+function MarqueeBand() {
+  const items = (
+    <span>
+      {marquee.map((m) => (
+        <span key={m} className="mq-item">
+          <i aria-hidden="true" />
+          {m}
+        </span>
+      ))}
+    </span>
+  );
+  return (
+    <div className="band-wrap" aria-hidden="true">
+      <div className="band">
+        <div className="track">
+          {items}
+          {items}
+        </div>
+      </div>
+      <div className="band alt">
+        <div className="track">
+          {items}
+          {items}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── hero ───────────────────────────────────────────────────────────────── */
+
+function Hero() {
+  return (
+    <header id="top" className="hero">
+      <div className="hero-inner">
+        <div className="hero-kicker mono intro intro-fade">
+          <span className="dot" aria-hidden="true" />
+          {hero.kicker}
+        </div>
+
+        <h1 className="hero-type K">
+          <span className="hero-line hw-1 fill intro">
+            <span className="w">{hero.line1}</span>
+          </span>
+          <span className="hero-line hw-2 out-orange intro intro-2">
+            <span className="w">{hero.line2}</span>
+          </span>
+        </h1>
+
+        <div className="hero-stage intro-fade">
+          <div className="hero-glow" aria-hidden="true" />
+          <div className="hero-orbit-label mono" aria-hidden="true">
+            <span>N-ORBIT</span>
+            <span>V.09</span>
+          </div>
+          <Suspense fallback={<div className="hero-3d" />}>
+            <HeroScene />
+          </Suspense>
+        </div>
+
+        <div className="hero-lower">
+          <p className="hero-tagline intro intro-3">{profile.tagline}</p>
+
+          <div className="hero-ctas intro intro-4">
+            {hero.ctas.map((c, i) => (
+              <a key={c.href} className={`btn ${i === 0 ? "solid" : "ghost"}`} href={c.href}>
+                {c.label}
+                <span className="btn-arrow" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="hero-foot">
+        <div className="hero-foot-left mono">
+          <span className="hero-foot-dot" aria-hidden="true" />
+          {profile.grade} · {profile.location}
+        </div>
+        <div className="hero-foot-right mono">
+          <span>SCROLL</span>
+          <span className="scroll-line" aria-hidden="true" />
+        </div>
+      </div>
+
+      <MarqueeBand />
+    </header>
+  );
+}
+
+/* ── about ──────────────────────────────────────────────────────────────── */
+
+function About() {
+  const ref = useReveal<HTMLElement>();
+  return (
+    <section className="block about" id="about" ref={ref}>
+      <div className="block-head reveal">
+        <div>
+          <span className="section-index mono">02 / ABOUT</span>
+          <h2 className="block-title about-title">{about.heading}</h2>
+        </div>
+      </div>
+
+      <div className="about-grid">
+        <figure className="about-portrait reveal">
+          <div className="portrait-frame">
+            <img
+              src={profile.portrait}
+              alt={profile.portraitAlt}
+              width={900}
+              height={1125}
+              loading="lazy"
+              decoding="async"
+            />
+            <span className="portrait-tint" aria-hidden="true" />
+            <span className="portrait-grid" aria-hidden="true" />
+          </div>
+          <figcaption className="mono portrait-cap">
+            <span>{profile.name.toUpperCase()}</span>
+            <span>{profile.gradeMark} / {profile.grade.toUpperCase()}</span>
+          </figcaption>
+        </figure>
+
+        <div className="about-body">
+          <div className="about-copy reveal" data-delay="80">
+            {about.paragraphs.map((p) => (
+              <p key={p.slice(0, 20)}>{p}</p>
+            ))}
+          </div>
+
+          <ul className="about-labels reveal" data-delay="140">
+            {about.labels.map((l) => (
+              <li key={l} className="mono">
+                {l}
+              </li>
+            ))}
+          </ul>
+
+          <div className="timeline">
+            {timeline.map((t, i) => (
+              <div className="tl-item reveal" data-delay={i * 80} key={t.year + t.title}>
+                <div className="tl-year mono">{t.year}</div>
+                <div className="tl-title">{t.title}</div>
+                <p className="tl-detail">{t.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── work ───────────────────────────────────────────────────────────────── */
+
+function ProjectCard({
+  p,
+  onOpen,
+  featured,
+}: {
+  p: Project;
+  onOpen: () => void;
+  featured?: boolean;
+}) {
+  const Art = PROJECT_ART[p.art];
+  return (
+    <article
+      className={`project-card${featured ? " is-featured" : ""}`}
+      style={{ ["--accent" as string]: p.accent, ["--accent-soft" as string]: p.accentSoft }}
+    >
+      <button type="button" className="project-hit" onClick={onOpen} aria-label={`Open ${p.title} case study`}>
+        <div className="project-art">
+          <Art accent={p.accent} className="project-svg" />
+          <span className="project-art-grid" aria-hidden="true" />
+        </div>
+
+        <div className="project-meta">
+          <div className="project-top">
+            <span className="project-num mono">{p.index}</span>
+            <span className="project-year mono">{p.year}</span>
+          </div>
+          <h3 className="project-name">{p.title}</h3>
+          <p className="project-sub">{p.subtitle}</p>
+          <p className="project-blurb">{p.blurb}</p>
+          <div className="project-tags">
+            {p.stack.map((s) => (
+              <span className="chip" key={s}>
+                {s}
+              </span>
+            ))}
+          </div>
+          <span className="project-open mono">
+            View case study <span aria-hidden="true">↗</span>
+          </span>
+        </div>
+      </button>
+    </article>
+  );
+}
+
+function ProjectDetail({ p, onClose }: { p: Project; onClose: () => void }) {
+  const Art = PROJECT_ART[p.art];
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="detail-scrim"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="detail-panel"
+        style={{ ["--accent" as string]: p.accent, ["--accent-soft" as string]: p.accentSoft }}
+      >
+        <div className="detail-head">
+          <span className="mono detail-num">
+            PROJECT {p.index} / {p.year}
+          </span>
+          <button ref={closeRef} type="button" className="detail-close" onClick={onClose} aria-label="Close case study">
+            ✕
+          </button>
+        </div>
+
+        <div className="detail-art">
+          <Art accent={p.accent} className="project-svg" />
+        </div>
+
+        <h2 id="detail-title" className="detail-title">
+          {p.title}
+        </h2>
+        <p className="detail-sub">{p.subtitle}</p>
+
+        <div className="detail-body">
+          {p.detail.map((d) => (
+            <p key={d.slice(0, 20)}>{d}</p>
+          ))}
+        </div>
+
+        <div className="detail-cols">
+          <div>
+            <h3 className="mono detail-label">Built with</h3>
+            <div className="project-tags">
+              {p.stack.map((s) => (
+                <span className="chip" key={s}>
+                  {s}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h3 className="mono detail-label">Status</h3>
+            <ul className="status-list">
+              {p.status.map((s) => (
+                <li key={s.label} className={`status status--${s.state}`}>
+                  <span className="status-dot" aria-hidden="true" />
+                  {s.label}
+                  <span className="status-tag mono">{s.state === "working" ? "WORKING" : "EXPERIMENTAL"}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Work() {
+  const ref = useReveal<HTMLElement>();
+  const [open, setOpen] = useState<Project | null>(null);
+
+  return (
+    <section className="block work" id="work" ref={ref}>
+      <div className="block-head reveal">
+        <div>
+          <span className="section-index mono">03 / SELECTED WORK</span>
+          <h2 className="block-title">
+            SELECTED <span className="orange">WORK</span>
+          </h2>
+        </div>
+        <span className="mono block-note">
+          {String(projects.length).padStart(2, "0")} projects · all built by me
+        </span>
+      </div>
+
+      <div className="project-grid">
+        {projects.map((p, i) => (
+          <div
+            key={p.slug}
+            className={`project-slot slot-${i + 1} reveal`}
+            data-delay={i * 70}
+            data-swarm
+            data-swarm-phase="projects"
+          >
+            <ProjectCard p={p} featured={p.featured} onOpen={() => setOpen(p)} />
+          </div>
+        ))}
+      </div>
+
+      {open ? <ProjectDetail p={open} onClose={() => setOpen(null)} /> : null}
+    </section>
+  );
+}
+
+/* ── interests ──────────────────────────────────────────────────────────── */
+
+function Interests() {
+  const ref = useReveal<HTMLElement>();
+  return (
+    <section className="block interests" id="interests" ref={ref}>
+      <div className="block-head reveal">
+        <div>
+          <span className="section-index mono">04 / INTERESTS</span>
+          <h2 className="block-title interests-title">
+            THINGS THAT KEEP
+            <br />
+            MY <span className="lime">BRAIN</span> RUNNING.
+          </h2>
+        </div>
+      </div>
+
+      <div className="interest-grid">
+        {interests.map((it, i) => {
+          const Art = INTEREST_ART[it.art];
+          return (
+            <article
+              key={it.key}
+              className={`interest interest--${it.key} reveal`}
+              data-delay={i * 60}
+              data-swarm
+              data-swarm-phase="interests"
+              style={{ ["--accent" as string]: it.accent }}
+            >
+              <div className="interest-art">
+                <Art accent={it.accent} className="interest-svg" />
+              </div>
+              <div className="interest-body">
+                <span className="mono interest-idx">0{i + 1}</span>
+                <h3 className="interest-title">{it.title}</h3>
+                <p className="mono interest-line">{it.line}</p>
+                <p className="interest-text">{it.body}</p>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* ── MUN ────────────────────────────────────────────────────────────────── */
+
+function Mun() {
+  const ref = useReveal<HTMLElement>();
+  return (
+    <section className="mun" id="mun" ref={ref}>
+      <div className="mun-bg" aria-hidden="true">
+        <svg viewBox="0 0 600 600" className="mun-globe">
+          <circle cx="300" cy="300" r="240" stroke="currentColor" strokeWidth="1.2" fill="none" opacity="0.35" />
+          <ellipse cx="300" cy="300" rx="96" ry="240" stroke="currentColor" strokeWidth="1" fill="none" opacity="0.25" />
+          <ellipse cx="300" cy="300" rx="190" ry="240" stroke="currentColor" strokeWidth="1" fill="none" opacity="0.18" />
+          <path d="M60 300h480M110 190h380M110 410h380" stroke="currentColor" strokeWidth="1" opacity="0.2" />
+          <circle cx="300" cy="60" r="5" fill="currentColor" opacity="0.7" />
+          <circle cx="540" cy="300" r="5" fill="currentColor" opacity="0.5" />
+          <circle cx="60" cy="300" r="5" fill="currentColor" opacity="0.5" />
+        </svg>
+      </div>
+
+      <div className="mun-inner">
+        <div className="block-head reveal">
+          <div>
+            <span className="section-index mono">05 / MUN &amp; PUBLIC SPEAKING</span>
+            <h2 className="mun-title">{mun.heading}</h2>
+          </div>
+        </div>
+
+        <p className="mun-intro reveal" data-delay="60">
+          {mun.intro}
+        </p>
+
+        <div className="mun-panels">
+          {mun.achievements.map((a, i) => (
+            <div
+              key={a.level}
+              className="mun-panel reveal"
+              data-delay={i * 90}
+              style={{ ["--accent" as string]: a.accent }}
+            >
+              <div className="mun-panel-top">
+                <span className="mono mun-level">{a.level}</span>
+                <span className="mun-mic" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <rect x="9" y="2" width="6" height="11" rx="3" />
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </div>
+              <div className="mun-award">{a.award}</div>
+              <p className="mun-note">{a.note}</p>
+              <div className="mun-wave" aria-hidden="true">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <span key={n} style={{ animationDelay: `${n * 110}ms` }} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <ul className="mun-skills reveal" data-delay="180">
+          {mun.skills.map((s) => (
+            <li key={s} className="mono">
+              {s}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ── wishlist ───────────────────────────────────────────────────────────── */
+
+function Wishlist() {
+  const ref = useReveal<HTMLElement>();
+  return (
+    <section className="wishlist" ref={ref}>
+      <div className="wishlist-inner reveal">
+        <div className="wishlist-head">
+          <span className="mono wishlist-label">{wishlist.label}</span>
+          <h2 className="wishlist-title">{wishlist.heading}</h2>
+        </div>
+        <div className="wishlist-term">
+          <div className="term-bar" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <em className="mono">dream-setup.sh</em>
+          </div>
+          <ul className="term-body mono">
+            {wishlist.items.map((it, i) => (
+              <li key={it}>
+                <span className="term-prompt" aria-hidden="true">
+                  {i === 0 ? "$" : ">"}
+                </span>
+                {it}
+                {i === wishlist.items.length - 1 ? <span className="term-caret" aria-hidden="true" /> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="term-note mono">{wishlist.note}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── contact ────────────────────────────────────────────────────────────── */
+
+function Contact() {
+  const ref = useReveal<HTMLElement>();
+  return (
+    <section className="contact" id="contact" ref={ref}>
+      <div className="contact-type K">
+        <span className="contact-line hw-1 fill reveal">
+          <span className="w">{contact.heading1}</span>
+        </span>
+        <span className="contact-line hw-4 orange reveal" data-delay="90">
+          <span className="w">{contact.heading2}</span>
+        </span>
+      </div>
+
+      <div className="contact-row reveal" data-delay="160">
+        <div className="contact-left">
+          <p className="contact-note">{contact.note}</p>
+          <a className="btn solid contact-mail" href={`mailto:${profile.email}`}>
+            {profile.email}
+            <span className="btn-arrow" aria-hidden="true">
+              →
+            </span>
+          </a>
+        </div>
+        <div className="contact-links">
+          {profile.links.map((l) => (
+            <a
+              className="btn ghost"
+              key={l.label}
+              href={l.href}
+              {...(l.href.startsWith("http") ? { target: "_blank", rel: "noreferrer noopener" } : {})}
+            >
+              {l.label}
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── footer ─────────────────────────────────────────────────────────────── */
+
+function Footer() {
+  return (
+    <footer className="footer">
+      <div className="footer-brand">
+        <LogoMark size={34} />
+        <div>
+          <div className="footer-name">{profile.wordmark}</div>
+          <div className="mono footer-meta">
+            {profile.descriptor} · {profile.grade}
+          </div>
+        </div>
+      </div>
+
+      <div className="footer-orbit" aria-hidden="true">
+        <svg viewBox="0 0 80 80" width="80" height="80" fill="none">
+          <circle cx="40" cy="40" r="30" stroke="currentColor" strokeWidth="1" opacity="0.3" />
+          <ellipse cx="40" cy="40" rx="36" ry="14" stroke="currentColor" strokeWidth="1" opacity="0.5" transform="rotate(-20 40 40)" />
+          <circle cx="40" cy="40" r="4" fill="#D97757" />
+          <circle cx="70" cy="30" r="3" fill="#D7FF2E" />
+        </svg>
+      </div>
+
+      <div className="footer-right mono">
+        <span>© {new Date().getFullYear()} {profile.name}</span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  );
+}
+
+/* ── page ───────────────────────────────────────────────────────────────── */
+
+export default function Home() {
+  const [introDone, setIntroDone] = useState(false);
+
+  useEffect(() => {
+    installSwarmControls();
+    const t = window.setTimeout(() => setIntroDone(true), 3000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const onKey = useCallback((e: KeyboardEvent) => {
+    // Shift+A triggers the build, for keyboard users.
+    if (e.shiftKey && (e.key === "A" || e.key === "a")) {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      triggerCursorSwarm();
+    }
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onKey]);
+
+  return (
+    <div className={`page${introDone ? " intro-done" : ""}`}>
+      <a className="skip-link" href="#work">
+        Skip to work
+      </a>
+
+      <Nav />
+      <div data-swarm data-swarm-phase="hero">
+        <Hero />
+      </div>
+
+      <main>
+        <div data-swarm data-swarm-phase="about">
+          <About />
+        </div>
+        <div data-swarm data-swarm-phase="work">
+          <Work />
+        </div>
+        <div data-swarm data-swarm-phase="interests">
+          <Interests />
+        </div>
+        <div data-swarm data-swarm-phase="mun">
+          <Mun />
+        </div>
+        <div data-swarm data-swarm-phase="wishlist">
+          <Wishlist />
+        </div>
+        <div data-swarm data-swarm-phase="contact">
+          <Contact />
+        </div>
+      </main>
+
+      <div data-swarm data-swarm-phase="footer">
+        <Footer />
+      </div>
+    </div>
+  );
+}
