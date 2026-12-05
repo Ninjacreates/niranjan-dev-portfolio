@@ -19,7 +19,10 @@ export const profile = {
   location: "Kerala, India",
   // Add a public contact email here when you are ready to share one.
   email: "",
-  links: [{ label: "GitHub", href: "https://github.com/Ninjacreates" }],
+  links: [
+    { label: "GitHub", href: "https://github.com/Ninjacreates" },
+    { label: "Gmail", href: "https://mail.google.com/mail/?view=cm&fs=1" },
+  ],
   portrait: "/img/niranjan-portrait.jpg",
   avatar: "/img/niranjan-avatar.jpg",
   portraitAlt:
