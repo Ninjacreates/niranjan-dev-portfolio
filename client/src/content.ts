@@ -243,7 +243,7 @@ export const mun = {
   otherHighlights: [
     { label: "NATIONAL LEVEL", title: "Stogofest", note: "Participated at the national-level Stogofest.", accent: "#79D8E8" },
     { label: "DISTRICT LEVEL", title: "Karate — Gold", note: "Won a gold medal at a district-level karate tournament.", accent: "#D7FF2E" },
-    { label: "RECOGNITION", title: "CSIR-NIIST", note: "Received appreciation from Dr. C. Anandharamakrishnan.", accent: "#D97757" },
+    { label: "RECOGNITION", title: "CSIR-NIIST", note: "Received appreciation and a bouquet of flowers from Dr. C. Anandharamakrishnan at NIIST.", accent: "#D97757" },
     { label: "SCIENCE EXHIBITION", title: "SNIT · Pathanamthitta", note: "Was part of the science exhibition team presenting MORNI.", accent: "#B98CFF" },
   ],
 };
