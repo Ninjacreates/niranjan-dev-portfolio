@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, lazy, Suspense, useCallback } from "react"
 import { LogoMark } from "@/components/branding/Logo";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import PillNav from "@/components/react-bits/PillNav";
+import ScrollExpand from "@/components/react-bits/ScrollExpand";
+import Strands from "@/components/react-bits/Strands";
 import { LiquidGlassPanel } from "@/components/ui/LiquidGlassPanel";
 import { PROJECT_ART } from "@/components/projects/ProjectArt";
 import { INTEREST_ART } from "@/components/interests/InterestArt";
@@ -165,7 +167,6 @@ function Nav({ theme, onThemeChange }: { theme: ThemeId; onThemeChange: (nextThe
   const items = [
     { label: "Home", href: "#top" },
     ...nav,
-    { label: "Run agents" },
   ];
 
   return (
@@ -177,9 +178,6 @@ function Nav({ theme, onThemeChange }: { theme: ThemeId; onThemeChange: (nextThe
           logoHref="#top"
           items={items}
           activeHref={`#${active}`}
-          onItemClick={(item) => {
-            if (item.label === "Run agents") replayCursorSwarm();
-          }}
           theme="dark"
           layout="split"
           itemStyle="pill"
@@ -195,6 +193,11 @@ function Nav({ theme, onThemeChange }: { theme: ThemeId; onThemeChange: (nextThe
           className="portfolio-pill-nav"
         />
         <ThemeSwitcher theme={theme} onThemeChange={onThemeChange} />
+        <button type="button" className="nav-agent-button" onClick={() => replayCursorSwarm()} aria-label="Run the cursor agents and rebuild the portfolio">
+          <span className="nav-agent-pulse" aria-hidden="true" />
+          <span>RUN AGENTS</span>
+          <span className="nav-agent-arrow" aria-hidden="true">↗</span>
+        </button>
       </div>
     </div>
   );
@@ -308,6 +311,27 @@ function Hero() {
 
       <MarqueeBand />
     </header>
+  );
+}
+
+/* ── signal / strands feature ───────────────────────────────────────────── */
+function StrandsFeature() {
+  const ref = useReveal<HTMLElement>();
+  return (
+    <section className="strands-feature" id="signal" ref={ref}>
+      <div className="strands-feature-inner">
+        <div className="strands-feature-copy reveal">
+          <span className="section-index mono">SIGNAL LAB / 001</span>
+          <h2>LIGHT IN<br /><span>MOTION.</span></h2>
+          <p>A little interactive experiment in movement, color and light. Move your pointer over the orb to bend the strands. Click it to send a pulse through the glass.</p>
+          <span className="strands-feature-hint mono"><i /> HOVER TO INTERACT · CLICK TO PULSE</span>
+        </div>
+        <div className="strands-feature-visual reveal" data-delay="100">
+          <Strands energy={0.58} speed={0.82} glass interactive clickPulse colors={["#D97757", "#C1603C", "#FFB46B", "#F4F0E8", "#79D8E8", "#527BFF", "#243D91"]} />
+          <span className="strands-feature-coordinate mono">N-ORBIT / SIGNAL STUDY</span>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -1025,6 +1049,16 @@ export default function Home() {
       <div data-swarm data-swarm-phase="hero">
         <Hero />
       </div>
+      <div data-swarm data-swarm-phase="scroll-expansion">
+        <ScrollExpand title="CURIOUS BY DEFAULT." scrollHint="SCROLL TO EXPAND" startWidth={78} startHeight={70} scrollDistance={0.9} holdDistance={0.22}>
+          <div className="scroll-expand-content">
+            <span className="mono">01 / THE APPROACH</span>
+            <h2>Ideas don't<br /><span>sit still.</span></h2>
+            <p>I like turning questions into experiments — then making the next version better. This is a small window into how I think, explore and build.</p>
+            <a href="#work">EXPLORE WHAT I'M BUILDING <span aria-hidden="true">↗</span></a>
+          </div>
+        </ScrollExpand>
+      </div>
 
       <main>
         <div data-swarm data-swarm-phase="about">
@@ -1035,6 +1069,9 @@ export default function Home() {
         </div>
         <div data-swarm data-swarm-phase="interests">
           <Interests />
+        </div>
+        <div data-swarm data-swarm-phase="signal">
+          <StrandsFeature />
         </div>
         <div data-swarm data-swarm-phase="mun">
           <Mun />
