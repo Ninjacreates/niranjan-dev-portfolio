@@ -141,7 +141,7 @@ function createBuild() {
     target: page,
     background,
     cursors: compact ? 4 : 8,
-    speed: 12,
+    speed: 16,
     sound: false,
     names: AGENTS.map((agent) => agent.name),
     palette: AGENTS.map((agent) => agent.color),
@@ -198,6 +198,7 @@ function createBuild() {
 }
 
 function startBuild() {
+  restoreScrollBehavior();
   stopCompanions();
   spawnAfterRestore = true;
   completedNormally = false;
@@ -253,6 +254,9 @@ export function replayCursorSwarm() {
   completedNormally = false;
   stopCompanions();
   instance?.stop();
+  if (launchFrame) cancelAnimationFrame(launchFrame);
+  launchFrame = 0;
+  restoreScrollBehavior();
   instance = null;
   window.setTimeout(startBuild, 90);
 }
